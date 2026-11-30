@@ -73,8 +73,8 @@ export default function Pagination({
   const endRecord = isAll ? totalCount : Math.min(currentPage * effectiveLimit, totalCount);
 
   const containerClasses = embedded
-    ? `flex flex-col md:flex-row items-center justify-between gap-3 w-full text-center sm:text-left ${className}`
-    : `flex flex-col md:flex-row items-center justify-between gap-2.5 px-4 py-3 bg-white/90 backdrop-blur-md border border-slate-200/80 rounded-2xl shadow-[0_2px_12px_-2px_rgba(15,23,42,0.04)] mt-3 sm:mt-4 text-center sm:text-left ${className}`;
+    ? `flex flex-col md:flex-row items-center justify-between gap-2 w-full text-center sm:text-left ${className}`
+    : `flex flex-col md:flex-row items-center justify-between gap-2 px-3 py-1.5 bg-white/95 backdrop-blur-md border border-slate-200/80 rounded-xl shadow-[0_1px_6px_-2px_rgba(15,23,42,0.04)] mt-2 text-center sm:text-left ${className}`;
 
   return (
     <div className={containerClasses}>

@@ -46,7 +46,9 @@ import {
   Trees,
   ShieldAlert,
   Users,
-  AlertOctagon
+  AlertOctagon,
+  Maximize2,
+  Minimize2
 } from 'lucide-react';
 import clsx from 'clsx';
 import { CHANDRAPUR_TALUKAS } from '../../lib/constants';
@@ -248,6 +250,16 @@ export default function ReportsPage() {
   const [toastMessage, setToastMessage] = useState(null);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(25);
+  const [isTableFullscreen, setIsTableFullscreen] = useState(false);
+
+  useEffect(() => {
+    if (!isTableFullscreen) return;
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') setIsTableFullscreen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isTableFullscreen]);
   const [serverTotalCount, setServerTotalCount] = useState(0);
   const [selectedKpiFilter, setSelectedKpiFilter] = useState('all'); // 'all', 'area', 'class2', 'violations'
   const [tableHighlight, setTableHighlight] = useState(false);
@@ -2599,38 +2611,38 @@ export default function ReportsPage() {
   };
 
   return (
-    <div className="space-y-3 sm:space-y-4 font-sans text-slate-800">
-      <div className="w-full space-y-3 sm:space-y-4">
+    <div className="space-y-2 font-sans text-slate-800">
+      <div className="w-full space-y-2">
         
         {/* =========================================================
-            PRO UNIFIED CONTROL HEADER & SEGMENTED TABS (ONE ROW)
+            PRO UNIFIED CONTROL HEADER & SEGMENTED TABS (COMPACT ONE ROW)
         ========================================================= */}
-        <div className="bg-white border border-slate-200/90 rounded-2xl p-2.5 sm:p-3 shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div className="bg-white border border-slate-200/90 rounded-xl px-2.5 py-1.5 sm:px-3 sm:py-2 shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-2">
           {/* Title & Brand Icon */}
-          <div className="flex items-center gap-3 shrink-0">
-            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-tr from-indigo-700 via-indigo-600 to-indigo-500 text-white flex items-center justify-center shrink-0 shadow-xs ring-4 ring-indigo-50/70">
-              <FileSpreadsheet className="w-5 h-5" />
+          <div className="flex items-center gap-2 shrink-0">
+            <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-gradient-to-tr from-indigo-700 via-indigo-600 to-indigo-500 text-white flex items-center justify-center shrink-0 shadow-xs">
+              <FileSpreadsheet className="w-4 h-4" />
             </div>
-            <h1 className="text-base sm:text-lg font-black text-slate-950 tracking-tight leading-tight select-none">
+            <h1 className="text-sm sm:text-base font-black text-slate-950 tracking-tight leading-tight select-none">
               {isMarathi ? 'महसूल तपासणी अहवाल व प्रपत्रे' : 'Revenue Inspection Reports & Prapatras'}
             </h1>
           </div>
 
           {/* Segmented Pill Tabs */}
-          <div className="flex items-center bg-slate-100/90 p-1 rounded-xl overflow-x-auto no-scrollbar gap-1 border border-slate-200/60 shrink-0 max-w-full">
+          <div className="flex items-center bg-slate-100/90 p-0.5 rounded-lg overflow-x-auto no-scrollbar gap-0.5 border border-slate-200/60 shrink-0 max-w-full">
             <button
               type="button"
               onClick={() => {
                 setActiveTab('checklist');
                 setActiveView('timeline');
               }}
-              className={`px-3 sm:px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer shrink-0 select-none ${
+              className={`px-2.5 py-1 rounded-md text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer shrink-0 select-none ${
                 activeTab === 'checklist'
                   ? 'bg-white text-indigo-950 shadow-xs ring-1 ring-slate-900/5 font-black'
                   : 'text-slate-600 hover:text-slate-900 hover:bg-white/60'
               }`}
             >
-              <ShieldCheck className={`w-4 h-4 ${activeTab === 'checklist' ? 'text-indigo-600' : 'text-slate-500'}`} />
+              <ShieldCheck className={`w-3.5 h-3.5 ${activeTab === 'checklist' ? 'text-indigo-600' : 'text-slate-500'}`} />
               <span>{isMarathi ? '१ ते ४६ मुद्द्यांची तपासणी सूची' : '1 to 46 Checkpoint Audit Matrix'}</span>
             </button>
 
@@ -2643,13 +2655,13 @@ export default function ReportsPage() {
                 setDraftSearch('');
                 setAppliedFilters(prev => ({ ...prev, search: '' }));
               }}
-              className={`px-3 sm:px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer shrink-0 select-none ${
+              className={`px-2.5 py-1 rounded-md text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer shrink-0 select-none ${
                 activeTab === 'prapatra5'
                   ? 'bg-white text-emerald-950 shadow-xs ring-1 ring-slate-900/5 font-black'
                   : 'text-slate-600 hover:text-slate-900 hover:bg-white/60'
               }`}
             >
-              <FileText className={`w-4 h-4 ${activeTab === 'prapatra5' ? 'text-emerald-600' : 'text-slate-500'}`} />
+              <FileText className={`w-3.5 h-3.5 ${activeTab === 'prapatra5' ? 'text-emerald-600' : 'text-slate-500'}`} />
               <span>{isMarathi ? 'शासकीय प्रपत्र क्र. १ ते ५' : 'Official Prapatras 1 to 5'}</span>
             </button>
 
@@ -2660,13 +2672,13 @@ export default function ReportsPage() {
                 setActiveView('categorySummary');
                 setDraftCatId(selectedCatId);
               }}
-              className={`px-3 sm:px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer shrink-0 select-none ${
+              className={`px-2.5 py-1 rounded-md text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer shrink-0 select-none ${
                 activeTab === 'categories'
                   ? 'bg-white text-blue-950 shadow-xs ring-1 ring-slate-900/5 font-black'
                   : 'text-slate-600 hover:text-slate-900 hover:bg-white/60'
               }`}
             >
-              <Layers className={`w-4 h-4 ${activeTab === 'categories' ? 'text-blue-600' : 'text-slate-500'}`} />
+              <Layers className={`w-3.5 h-3.5 ${activeTab === 'categories' ? 'text-blue-600' : 'text-slate-500'}`} />
               <span>{isMarathi ? '१ ते १८ विषयनिहाय बुकलेट्स' : '1 to 18 Subject Booklets'}</span>
             </button>
 
@@ -2675,13 +2687,13 @@ export default function ReportsPage() {
               onClick={() => {
                 setActiveTab('renumbering');
               }}
-              className={`px-3 sm:px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer shrink-0 select-none ${
+              className={`px-2.5 py-1 rounded-md text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer shrink-0 select-none ${
                 activeTab === 'renumbering'
                   ? 'bg-white text-amber-950 shadow-xs ring-1 ring-slate-900/5 font-black'
                   : 'text-slate-600 hover:text-slate-900 hover:bg-white/60'
               }`}
             >
-              <TableProperties className={`w-4 h-4 ${activeTab === 'renumbering' ? 'text-amber-600' : 'text-slate-500'}`} />
+              <TableProperties className={`w-3.5 h-3.5 ${activeTab === 'renumbering' ? 'text-amber-600' : 'text-slate-500'}`} />
               <span>{isMarathi ? 'रिनंबरिंग पर्चा (नोंदवही)' : 'Renumbering Parcha (Register)'}</span>
             </button>
           </div>
@@ -2691,7 +2703,7 @@ export default function ReportsPage() {
             DYNAMIC KPI METRIC CARDS (CHECKLIST & PRAPATRA 1-5 ONLY; BOOKLET 1-18 IS INSIDE COLLAPSIBLE GRAPHICS)
         ========================================================= */}
         {activeTab !== 'categories' && activeTab !== 'renumbering' && (
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3 p-1 -m-1">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
             <MetricCard
               variant="blue"
               titleMr="एकूण सर्व्हे / गट संख्या"
@@ -2755,9 +2767,9 @@ export default function ReportsPage() {
         )}
 
         {/* =========================================================
-            PRO INTEGRATED FILTER & SELECTION SUITE (ONE SINGLE COMPACT CARD)
+            PRO INTEGRATED FILTER & SELECTION SUITE (COMPACT SINGLE CARD)
         ========================================================= */}
-        <div className="relative z-30 bg-white border border-slate-200/90 rounded-2xl p-3 sm:p-3.5 shadow-xs space-y-2.5">
+        <div className="relative z-30 bg-white border border-slate-200/90 rounded-xl p-2 sm:p-2.5 shadow-xs space-y-1.5">
           {/* Mobile Filter Toggle */}
           <div className="md:hidden flex items-center justify-between gap-2">
             <button
@@ -3076,8 +3088,12 @@ export default function ReportsPage() {
         <div
           ref={tableSectionRef}
           id="records-table-section"
-          className={`bg-white border rounded-2xl shadow-xs overflow-hidden scroll-mt-24 transition-all duration-300 relative ${
-            tableHighlight
+          className={clsx(
+            'bg-white border shadow-xs overflow-hidden scroll-mt-24 transition-all duration-300',
+            isTableFullscreen
+              ? 'fixed inset-0 z-50 rounded-none flex flex-col border-slate-300'
+              : 'rounded-xl relative',
+            !isTableFullscreen && (tableHighlight
               ? selectedKpiFilter === 'violations'
                 ? 'border-rose-500 ring-4 ring-rose-400/40 shadow-lg'
                 : selectedKpiFilter === 'class2'
@@ -3085,17 +3101,17 @@ export default function ReportsPage() {
                 : selectedKpiFilter === 'area'
                 ? 'border-emerald-500 ring-4 ring-emerald-400/40 shadow-lg'
                 : 'border-blue-500 ring-4 ring-blue-400/40 shadow-lg'
-              : 'border-slate-200/80'
-          }`}
+              : 'border-slate-200/80')
+          )}
         >
           {/* Top Progress Line */}
-          <div className={`h-1 w-full bg-slate-100 overflow-hidden transition-opacity duration-200 ${loading ? 'opacity-100' : 'opacity-0'}`}>
+          <div className={`h-0.5 w-full bg-slate-100 overflow-hidden shrink-0 transition-opacity duration-200 ${loading ? 'opacity-100' : 'opacity-0'}`}>
             <div className="h-full bg-blue-600 w-full animate-pulse" />
           </div>
           
           {/* Card Sub-Header & Table View Toggle (Excluded on Prapatra 1 to 5 to avoid duplicate title blocks) */}
           {activeTab !== 'prapatra5' && (
-            <div className="p-3.5 sm:p-4 border-b border-slate-200 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 bg-gradient-to-r from-slate-50 via-white to-indigo-50/40">
+            <div className="px-3 py-1.5 sm:py-2 border-b border-slate-200 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 bg-gradient-to-r from-slate-50 via-white to-indigo-50/40 shrink-0">
             <div>
               <div className="flex items-center gap-2 flex-wrap">
                 <h2 className="text-sm sm:text-base font-extrabold text-slate-900">
@@ -3292,6 +3308,23 @@ export default function ReportsPage() {
                   )}
                 </div>
               )}
+
+              <button
+                type="button"
+                onClick={() => setIsTableFullscreen((prev) => !prev)}
+                className={clsx(
+                  'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold transition cursor-pointer shrink-0 border select-none',
+                  isTableFullscreen
+                    ? 'bg-slate-900 text-white border-slate-900 hover:bg-slate-800 shadow-xs'
+                    : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100 hover:text-slate-900'
+                )}
+                title={isTableFullscreen ? (isMarathi ? 'पूर्ण स्क्रीन बंद करा (Esc)' : 'Exit Full Screen (Esc)') : (isMarathi ? 'पूर्ण स्क्रीनवर पहा' : 'View Full Screen')}
+              >
+                {isTableFullscreen ? <Minimize2 className="w-3.5 h-3.5" /> : <Maximize2 className="w-3.5 h-3.5" />}
+                <span className="hidden sm:inline">
+                  {isTableFullscreen ? (isMarathi ? 'बाहेर पडा' : 'Exit Full Screen') : (isMarathi ? 'पूर्ण स्क्रीन' : 'Full Screen')}
+                </span>
+              </button>
             </div>
           </div>
           )}
@@ -4432,23 +4465,26 @@ export default function ReportsPage() {
                 {!loading && paginatedParcels.length === 0 ? (
                   renderEmptyState()
                 ) : (
-                  <div className="overflow-x-auto max-h-[70vh] border-b border-slate-200 bg-white relative" style={{ WebkitOverflowScrolling: 'touch' }}>
+                  <div className={clsx(
+                    'overflow-x-auto border-b border-slate-200 bg-white relative',
+                    isTableFullscreen ? 'flex-1 min-h-0' : 'max-h-[calc(100vh-220px)] min-h-[380px]'
+                  )} style={{ WebkitOverflowScrolling: 'touch' }}>
                     {(() => {
                       const detailedCols = getDetailedColumnsForBooklet(currentCategory?.id, isMarathi);
                       const totalTableCols = detailedCols.length + 2;
                       const marathiNumbers = ['१', '२', '३', '४', '५', '६', '७', '८', '९', '१०', '११', '१२', '१३', '१४', '१५', '१६', '१७', '१८'];
 
                       return (
-                        <table className="w-full text-left border-collapse table-devanagari text-sm min-w-[1050px]">
+                        <table className="w-full text-left border-collapse table-devanagari text-xs sm:text-[13px] min-w-[1050px]">
                           <thead className="sticky top-0 z-10 bg-white shadow-xs">
-                            <tr className="bg-slate-800 text-white font-extrabold border-b border-slate-600 text-center select-none text-xs sm:text-sm tracking-normal">
-                              <th className="py-2.5 px-2 border-r border-slate-600 bg-slate-800 text-slate-100 w-12">{isMarathi ? 'अ.क्र.' : 'Sr.'}</th>
+                            <tr className="bg-slate-800 text-white font-bold border-b border-slate-600 text-center select-none text-xs tracking-normal">
+                              <th className="py-1.5 px-2 border-r border-slate-600 bg-slate-800 text-slate-100 w-10">{isMarathi ? 'अ.क्र.' : 'Sr.'}</th>
                               {detailedCols.map((col, cIdx) => (
                                 <th
                                   key={`th-col-${cIdx}`}
                                   className={clsx(
-                                    'py-2.5 px-3 border-r leading-snug',
-                                    col.minW || 'min-w-[120px]',
+                                    'py-1.5 px-2 border-r leading-tight',
+                                    col.minW || 'min-w-[110px]',
                                     col.align === 'left' ? 'text-left' : col.align === 'right' ? 'text-right' : 'text-center',
                                     col.isOwner
                                       ? 'bg-indigo-800 text-white border-indigo-700 font-black'
@@ -4462,16 +4498,16 @@ export default function ReportsPage() {
                                   {col.label}
                                 </th>
                               ))}
-                              <th className="py-2.5 px-2 w-16 text-center bg-slate-800 text-slate-100">{isMarathi ? 'तपशील' : 'Details'}</th>
+                              <th className="py-1.5 px-2 w-14 text-center bg-slate-800 text-slate-100">{isMarathi ? 'तपशील' : 'Details'}</th>
                             </tr>
-                            <tr className="bg-slate-200 text-xs sm:text-sm text-slate-800 text-center border-b-2 border-slate-400 font-mono font-bold select-none">
-                              <th className="py-1 border-r border-slate-300 bg-slate-200">१</th>
+                            <tr className="bg-slate-200 text-[11px] text-slate-800 text-center border-b-2 border-slate-400 font-mono font-bold select-none">
+                              <th className="py-0.5 border-r border-slate-300 bg-slate-200">१</th>
                               {detailedCols.map((_, cIdx) => (
-                                <th key={`th-num-${cIdx}`} className="py-1 border-r border-slate-300 bg-slate-200">
+                                <th key={`th-num-${cIdx}`} className="py-0.5 border-r border-slate-300 bg-slate-200">
                                   {isMarathi ? marathiNumbers[cIdx + 1] || (cIdx + 2) : (cIdx + 2)}
                                 </th>
                               ))}
-                              <th className="py-1 bg-slate-200">-</th>
+                              <th className="py-0.5 bg-slate-200">-</th>
                             </tr>
                           </thead>
                           <tbody className={`divide-y divide-slate-100 transition-opacity duration-200 ${loading ? 'opacity-40 pointer-events-none select-none' : 'opacity-100'}`}>
@@ -4720,38 +4756,38 @@ export default function ReportsPage() {
                 TAB 1: 1 TO 46 MASTER CHECKLIST AUDIT (SUMMARY, TIMELINE OR PARCELS)
             ========================================================= */
             activeView === 'timeline' ? (
-            <div>
-              {/* Official Government Table Title Header Banner & Preview Download Buttons (Matching Image 4) */}
-              <div className="p-3 sm:px-4 sm:py-3.5 bg-white border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <div className="w-8 h-8 rounded-xl bg-blue-50 text-blue-700 flex items-center justify-center shrink-0 border border-blue-200/70 shadow-2xs">
-                    <FileSpreadsheet className="w-4 h-4 text-blue-700" />
+            <div className={isTableFullscreen ? 'flex-1 flex flex-col min-h-0' : ''}>
+              {/* Official Government Table Title Header Banner & Preview Download Buttons */}
+              <div className="px-3 py-1.5 bg-white border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2 shrink-0">
+                <div className="flex items-center gap-2 min-w-0">
+                  <div className="w-6 h-6 rounded-lg bg-blue-50 text-blue-700 flex items-center justify-center shrink-0 border border-blue-200/70">
+                    <FileSpreadsheet className="w-3.5 h-3.5 text-blue-700" />
                   </div>
                   <div className="flex items-center gap-2 flex-wrap min-w-0">
-                    <h3 className="text-xs sm:text-sm font-bold text-slate-900 tracking-tight">
+                    <h3 className="text-xs font-bold text-slate-900 tracking-tight">
                       {isMarathi
                         ? '४६ मुद्द्यांनुसार अभिलेख तपासणी मास्टर नोंदवही'
                         : '46 Checkpoint Audit Master Inspection Register'}
                     </h3>
-                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200">
+                    <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200">
                       {isMarathi ? 'रकाने १ ते ४६' : 'Columns 1 to 46'}
                     </span>
                   </div>
                 </div>
 
                 {canExportPrapatra && (
-                  <div className="flex items-center gap-2 shrink-0">
+                  <div className="flex items-center gap-1.5 shrink-0">
                     <button
                       type="button"
                       onClick={() => handleDownload('excel')}
                       disabled={downloadingExcel}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold shadow-xs transition active:scale-95 cursor-pointer disabled:opacity-60 select-none"
+                      className="inline-flex items-center gap-1 px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-bold shadow-xs transition active:scale-95 cursor-pointer disabled:opacity-60 select-none"
                       title={isMarathi ? '४६ मुद्द्यांचे ५३ स्तंभ एक्सेल डाऊनलोड करा' : 'Download 46-Point Master Excel'}
                     >
                       {downloadingExcel ? (
-                        <RefreshCw className="w-3.5 h-3.5 animate-spin text-white" />
+                        <RefreshCw className="w-3 h-3 animate-spin text-white" />
                       ) : (
-                        <FileSpreadsheet className="w-3.5 h-3.5 text-white" />
+                        <FileSpreadsheet className="w-3 h-3 text-white" />
                       )}
                       <span>{isMarathi ? 'एक्सेल (.xlsx)' : 'Excel (.xlsx)'}</span>
                     </button>
@@ -4760,13 +4796,13 @@ export default function ReportsPage() {
                       type="button"
                       onClick={() => handleDownload('pdf')}
                       disabled={downloadingPdf}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-bold shadow-xs transition active:scale-95 cursor-pointer disabled:opacity-60 select-none"
+                      className="inline-flex items-center gap-1 px-2.5 py-1 bg-rose-600 hover:bg-rose-700 text-white rounded-lg text-xs font-bold shadow-xs transition active:scale-95 cursor-pointer disabled:opacity-60 select-none"
                       title={isMarathi ? 'अधिकृत पीडीएफ अहवाल डाऊनलोड करा' : 'Download Official PDF Report'}
                     >
                       {downloadingPdf ? (
-                        <RefreshCw className="w-3.5 h-3.5 animate-spin text-white" />
+                        <RefreshCw className="w-3 h-3 animate-spin text-white" />
                       ) : (
-                        <Download className="w-3.5 h-3.5 text-white" />
+                        <Download className="w-3 h-3 text-white" />
                       )}
                       <span>{isMarathi ? 'PDF अहवाल' : 'PDF Report'}</span>
                     </button>
@@ -4775,149 +4811,129 @@ export default function ReportsPage() {
               </div>
 
               {/* Horizontal Scroll Table or Empty State */}
-              <div className="relative">
+              <div className={isTableFullscreen ? 'relative flex-1 flex flex-col min-h-0' : 'relative'}>
                 {!loading && paginatedParcels.length === 0 ? (
                   renderEmptyState()
                 ) : (
                   <>
                     {renderActiveCellBar('timeline')}
-                    <div className="overflow-x-auto max-h-[70vh] border-b border-slate-300 bg-white">
-                <table className="w-full text-left border-collapse table-devanagari text-xs sm:text-[13px] whitespace-nowrap">
+                    <div className={clsx(
+                      'overflow-x-auto border-b border-slate-300 bg-white',
+                      isTableFullscreen ? 'flex-1 min-h-0' : 'max-h-[calc(100vh-220px)] min-h-[380px]'
+                    )}>
+                <table className="w-full text-left border-collapse table-devanagari text-xs whitespace-nowrap">
                   <thead className="sticky top-0 z-30 bg-white shadow-md isolate">
-                    {/* Level 1: Major Group Headers (Sleek Executive Color Themes with Hover Animation) */}
-                    <tr className="text-white font-extrabold border-b-2 border-slate-900 text-center select-none shadow-xs">
+                    {/* Level 1: Major Group Headers (Compact Executive Color Themes) */}
+                    <tr className="text-white font-extrabold border-b border-slate-900 text-center select-none shadow-xs">
                       {/* Group 1: Baseline 7/12 (Deep Slate/Navy) */}
-                      <th colSpan={8} className={`py-2.5 px-3 border-r-2 border-slate-700 bg-slate-900 text-white font-black transition-all duration-200 hover:bg-slate-800 cursor-default shadow-xs ${
+                      <th colSpan={8} className={`py-1 px-2 border-r-2 border-slate-700 bg-slate-900 text-white font-bold transition-all duration-200 hover:bg-slate-800 cursor-default ${
                         selectedCell?.view === 'timeline' && ['srNo', 'village', 'gatNumber', 'krushakArea', 'akrushakArea', 'area', 'tenure', 'owner', 'otherRights'].includes(selectedCell?.colKey)
                           ? 'ring-2 ring-inset ring-cyan-400 bg-slate-800'
                           : ''
                       }`}>
-                        <div className="text-sm font-black tracking-wide flex items-center justify-center gap-2">
-                          <span className="w-2 h-2 rounded-full bg-cyan-400 animate-pulse" />
+                        <div className="text-xs font-extrabold tracking-wide flex items-center justify-center gap-1.5">
+                          <span className="w-1.5 h-1.5 rounded-full bg-cyan-400" />
                           <span>{isMarathi ? 'मूलभूत ७/१२ तपशील' : 'Baseline 7/12 Details'}</span>
-                        </div>
-                        <div className="text-[11px] font-semibold text-slate-300 pt-0.5">
-                          {isMarathi ? 'गट, क्षेत्र, धारणा प्रकार, खातेदार व इतर हक्क' : 'Gat, Area, Tenure, Occupant & Other Rights'}
                         </div>
                       </th>
 
                       {/* Group 2: Renumbering Parcha 1 to 9 (Executive Rich Amber) */}
-                      <th colSpan={9} className={`py-2.5 px-3 border-r-2 border-amber-800 bg-gradient-to-r from-amber-600 to-amber-700 text-white font-black text-center shadow-xs transition-all duration-200 hover:from-amber-500 hover:to-amber-600 cursor-default ${
+                      <th colSpan={9} className={`py-1 px-2 border-r-2 border-amber-800 bg-gradient-to-r from-amber-600 to-amber-700 text-white font-bold text-center transition-all duration-200 hover:from-amber-500 hover:to-amber-600 cursor-default ${
                         selectedCell?.view === 'timeline' && [1,2,3,4,5,6,7,8,9].some(n => selectedCell?.colKey === `point_${n}`)
                           ? 'ring-2 ring-inset ring-amber-300'
                           : ''
                       }`}>
-                        <div className="text-sm font-black tracking-wide flex items-center justify-center gap-1.5">
-                          <span>{isMarathi ? 'सदर गट क्रमांकाचा रिनंबरींग पर्चाप्रमाणे (१ ते ९)' : 'Renumbering Parcha Sequence (Points 1 to 9)'}</span>
-                        </div>
-                        <div className="text-[11px] font-bold text-amber-100 pt-0.5">
-                          {isMarathi ? '१. बंदोबस्त (१९५०) | २. एकत्रिकरण (१९७२) | ३. पुर्नमोजणी (७/१२)' : '1. Settlement (1950) | 2. Consolidation (1972) | 3. Resurvey (7/12)'}
+                        <div className="text-xs font-extrabold tracking-wide flex items-center justify-center gap-1.5">
+                          <span>{isMarathi ? 'रिनंबरींग पर्चाप्रमाणे (१ ते ९)' : 'Renumbering Parcha (Points 1 to 9)'}</span>
                         </div>
                       </th>
 
                       {/* Group 3: Occupant: Government 10 to 19 (Executive Rich Crimson) */}
-                      <th colSpan={10} className={`py-2.5 px-3 border-r-2 border-rose-900 bg-gradient-to-r from-rose-700 to-rose-800 text-white font-black text-center transition-all duration-200 hover:from-rose-600 hover:to-rose-700 cursor-default shadow-xs ${
+                      <th colSpan={10} className={`py-1 px-2 border-r-2 border-rose-900 bg-gradient-to-r from-rose-700 to-rose-800 text-white font-bold text-center transition-all duration-200 hover:from-rose-600 hover:to-rose-700 cursor-default ${
                         selectedCell?.view === 'timeline' && [10,11,12,13,14,15,16,17,18,19].some(n => selectedCell?.colKey === `point_${n}`)
                           ? 'ring-2 ring-inset ring-rose-300'
                           : ''
                       }`}>
-                        <div className="text-sm font-black tracking-wide flex items-center justify-center gap-1.5">
-                          <span>{isMarathi ? 'भोगवटदार सरकार / महाराष्ट्र शासन असल्यास (१० ते १९)' : 'Occupant: Government / Maharashtra State (Points 10 to 19)'}</span>
-                        </div>
-                        <div className="text-[11px] font-bold text-rose-100 pt-0.5">
-                          {isMarathi ? 'गायरान, वन, तफावत, वाटप, अतिक्रमण, भूसंपादन व पोकळीस्त नोंदी' : 'Gairan, Forest, Discrepancies, Allotments, Encroachment, etc.'}
+                        <div className="text-xs font-extrabold tracking-wide flex items-center justify-center gap-1.5">
+                          <span>{isMarathi ? 'भोगवटदार सरकार / महाराष्ट्र शासन (१० ते १९)' : 'Occupant: Government / State (Points 10 to 19)'}</span>
                         </div>
                       </th>
 
                       {/* Group 4: Statutory Acts 20 to 46 (Executive Royal Indigo) */}
-                      <th colSpan={27} className={`py-2.5 px-3 border-r border-indigo-950 bg-gradient-to-r from-indigo-800 to-blue-800 text-white font-black text-center transition-all duration-200 hover:from-indigo-700 hover:to-blue-700 cursor-default shadow-xs ${
+                      <th colSpan={27} className={`py-1 px-2 border-r border-indigo-950 bg-gradient-to-r from-indigo-800 to-blue-800 text-white font-bold text-center transition-all duration-200 hover:from-indigo-700 hover:to-blue-700 cursor-default ${
                         selectedCell?.view === 'timeline' && Array.from({ length: 27 }, (_, i) => i + 20).some(n => selectedCell?.colKey === `point_${n}`)
                           ? 'ring-2 ring-inset ring-cyan-300'
                           : ''
                       }`}>
-                        <div className="text-sm font-black tracking-wide flex items-center justify-center gap-1.5">
-                          <span>{isMarathi ? 'वैधानिक कायदे व पडताळणी रकाने (२० ते ४६)' : 'Statutory Acts & Verification Checkpoints (Points 20 to 46)'}</span>
-                        </div>
-                        <div className="text-[11px] font-bold text-indigo-100 pt-0.5">
-                          {isMarathi ? 'कुळ, इनाम/वतन, म.ज.म.अधि., कमाल धारणा, आदिवासी, शर्तभंग व औद्योगिक प्रयोजन' : 'Tenancy, Inam/Watan, MLRC, Ceiling, Tribal, Breach & Industrial Use'}
+                        <div className="text-xs font-extrabold tracking-wide flex items-center justify-center gap-1.5">
+                          <span>{isMarathi ? 'वैधानिक कायदे व पडताळणी रकाने (२० ते ४६)' : 'Statutory Acts & Checkpoints (Points 20 to 46)'}</span>
                         </div>
                       </th>
 
                       {/* Rightmost Action Column */}
-                      <th rowSpan={3} className="py-2.5 px-2 bg-slate-900 text-white font-black text-xs align-middle text-center border-l border-slate-700 hover:bg-slate-800 transition-colors">
+                      <th rowSpan={3} className="py-1 px-1.5 bg-slate-900 text-white font-bold text-[11px] align-middle text-center border-l border-slate-700 hover:bg-slate-800 transition-colors">
                         {isMarathi ? 'तपशील' : 'Details'}
                       </th>
                     </tr>
 
-                    {/* Level 2: Specific Column Titles (High Legibility & Smooth Hover) */}
+                    {/* Level 2: Specific Column Titles (Compact High Legibility) */}
                     <tr className="bg-slate-100 text-slate-800 font-bold border-b border-slate-300 text-center select-none">
-                      <th rowSpan={2} className={`py-2 px-2 border-r border-slate-300 w-12 leading-normal align-middle transition-all duration-150 cursor-pointer hover:bg-slate-200/90 hover:text-slate-950 ${
+                      <th rowSpan={2} className={`py-1 px-1.5 border-r border-slate-300 w-10 leading-tight align-middle transition-all duration-150 cursor-pointer hover:bg-slate-200/90 hover:text-slate-950 ${
                         selectedCell?.view === 'timeline' && selectedCell?.colKey === 'srNo'
                           ? 'bg-blue-200 text-blue-950 font-black ring-2 ring-inset ring-blue-500'
                           : 'bg-slate-100'
                       }`}>
-                        <span className="text-xs font-black">{isMarathi ? 'अ.क्र.' : 'Sr.'}</span>
+                        <span className="text-[11px] font-black">{isMarathi ? 'अ.क्र.' : 'Sr.'}</span>
                       </th>
 
-                      <th rowSpan={2} className={`py-2 px-3 border-r border-slate-300 text-left min-w-[120px] leading-normal align-middle transition-all duration-150 cursor-pointer hover:bg-slate-200/90 hover:text-slate-950 ${
+                      <th rowSpan={2} className={`py-1 px-2 border-r border-slate-300 text-left min-w-[96px] leading-tight align-middle transition-all duration-150 cursor-pointer hover:bg-slate-200/90 hover:text-slate-950 ${
                         selectedCell?.view === 'timeline' && selectedCell?.colKey === 'village'
                           ? 'bg-blue-200 text-blue-950 font-black ring-2 ring-inset ring-blue-500'
                           : 'bg-slate-100'
                       }`}>
-                        <span className="text-xs font-black">{isMarathi ? 'गावाचे नाव' : 'Village Name'}</span>
+                        <span className="text-[11px] font-black">{isMarathi ? 'गाव' : 'Village'}</span>
                       </th>
 
-                      <th rowSpan={2} className={`py-2 px-2 border-r border-slate-300 w-24 leading-normal align-middle transition-all duration-150 cursor-pointer hover:bg-slate-200/90 hover:text-slate-950 ${
+                      <th rowSpan={2} className={`py-1 px-1.5 border-r border-slate-300 w-20 leading-tight align-middle transition-all duration-150 cursor-pointer hover:bg-slate-200/90 hover:text-slate-950 ${
                         selectedCell?.view === 'timeline' && selectedCell?.colKey === 'gatNumber'
                           ? 'bg-blue-200 text-blue-950 font-black ring-2 ring-inset ring-blue-500'
                           : 'bg-slate-100'
                       }`}>
-                        <span className="text-xs font-black">{isMarathi ? 'सर्व्हे क्रमांक' : 'Survey No.'}</span>
+                        <span className="text-[11px] font-black">{isMarathi ? 'सर्व्हे क्र.' : 'Survey No.'}</span>
                       </th>
                       
                       {/* क्षेत्र Multi-Column Header */}
-                      <th colSpan={2} className="py-1.5 px-2 border-r border-slate-300 text-center bg-slate-200/80 font-black text-xs text-slate-900 border-b border-slate-300 hover:bg-slate-300/80 transition-colors">
+                      <th colSpan={2} className="py-1 px-1.5 border-r border-slate-300 text-center bg-slate-200/80 font-black text-[11px] text-slate-900 border-b border-slate-300 hover:bg-slate-300/80 transition-colors">
                         {isMarathi ? 'क्षेत्र' : 'Area'}
                       </th>
 
-                      <th rowSpan={2} className={`py-2 px-2 border-r border-slate-300 w-28 leading-normal align-middle transition-all duration-150 cursor-pointer hover:bg-slate-200/90 ${
+                      <th rowSpan={2} className={`py-1 px-1.5 border-r border-slate-300 w-24 leading-tight align-middle transition-all duration-150 cursor-pointer hover:bg-slate-200/90 ${
                         selectedCell?.view === 'timeline' && selectedCell?.colKey === 'tenure'
                           ? 'bg-blue-200 text-blue-950 font-black ring-2 ring-inset ring-blue-500'
                           : selectedKpiFilter === 'class2' ? 'bg-amber-200 text-slate-900 font-black ring-1 ring-amber-500' : 'bg-slate-100'
                       }`}>
-                        <span className="text-xs font-black text-slate-900 block leading-tight">
+                        <span className="text-[11px] font-black text-slate-900 block leading-tight">
                           {isMarathi ? 'भोगवटदार वर्ग' : 'Tenure Class'}
-                        </span>
-                        <span className="text-[10px] font-medium text-slate-500 block pt-0.5">
-                          {isMarathi ? '(भूधारणा नुसार )' : '(By Holding)'}
                         </span>
                       </th>
 
-                      <th rowSpan={2} className={`py-2 px-3 border-r border-slate-300 text-left min-w-[180px] whitespace-normal break-words leading-normal align-middle transition-all duration-150 cursor-pointer hover:bg-indigo-100/90 hover:shadow-xs ${
+                      <th rowSpan={2} className={`py-1 px-2 border-r border-slate-300 text-left min-w-[140px] whitespace-normal break-words leading-tight align-middle transition-all duration-150 cursor-pointer hover:bg-indigo-100/90 ${
                         selectedCell?.view === 'timeline' && selectedCell?.colKey === 'owner'
                           ? 'bg-blue-300 text-blue-950 font-black ring-2 ring-inset ring-blue-600'
                           : 'bg-indigo-50/90 text-indigo-950 font-black'
                       }`}>
-                        <span className="text-xs font-black text-indigo-950 block">
+                        <span className="text-[11px] font-black text-indigo-950 block">
                           {isMarathi ? 'भोगवटदाराचे नाव' : 'Occupant Name'}
-                        </span>
-                        <span className="text-[10px] font-medium text-indigo-700/80 block pt-0.5">
-                          {isMarathi ? '(सध्याचे अधिकृत खातेदार)' : '(Current Khatedar)'}
                         </span>
                       </th>
 
-                      <th rowSpan={2} className={`py-2 px-3 border-r border-slate-300 text-left w-[240px] min-w-[200px] max-w-[280px] whitespace-normal break-words leading-normal align-middle transition-all duration-150 cursor-pointer hover:bg-slate-200/90 ${
+                      <th rowSpan={2} className={`py-1 px-2 border-r border-slate-300 text-left w-[170px] min-w-[150px] max-w-[200px] whitespace-normal break-words leading-tight align-middle transition-all duration-150 cursor-pointer hover:bg-slate-200/90 ${
                         selectedCell?.view === 'timeline' && selectedCell?.colKey === 'otherRights'
                           ? 'bg-blue-200 text-blue-950 font-black ring-2 ring-inset ring-blue-500'
                           : 'bg-slate-100'
-                      }`}>
-                        <span className="text-xs font-black text-slate-900 block leading-tight">
+                      }`} title={isMarathi ? '(जी नोंद सदर 7/12 चे इतर अधिकारात असेल, तीच नोंद इथे नमूद करावी. उदा. आदिवासी/कुळ इ.)' : '(Entry noted under 7/12 other rights e.g. Tribal/Tenant)'}>
+                        <span className="text-[11px] font-black text-slate-900 block leading-tight">
                           {isMarathi ? 'इतर अधिकारातील नोंद' : 'Other Rights Entry'}
-                        </span>
-                        <span className="text-[10px] font-normal text-slate-600 block pt-0.5 leading-snug">
-                          {isMarathi
-                            ? '(जी नोंद सदर 7/12 चे इतर अधिकारात असेल, तीच नोंद इथे नमूद करावी. उदा. आदिवासी/कुळ इ.)'
-                            : '(Entry noted under 7/12 other rights e.g. Tribal/Tenant)'}
                         </span>
                       </th>
 
@@ -4930,7 +4946,7 @@ export default function ReportsPage() {
                             <th
                               key="sec_89_89a_super"
                               colSpan={3}
-                              className={`py-2 px-3 border-r border-purple-300 text-center text-xs font-black align-middle transition-all duration-150 border-b border-purple-300 w-[460px] max-w-[460px] whitespace-normal break-words cursor-pointer hover:bg-purple-200/90 hover:shadow-xs ${
+                              className={`py-1 px-2 border-r border-purple-300 text-center text-[11px] font-black align-middle transition-all duration-150 border-b border-purple-300 w-[420px] max-w-[420px] whitespace-normal break-words cursor-pointer hover:bg-purple-200/90 ${
                                 isGroupActive
                                   ? 'bg-purple-200 text-purple-950 ring-2 ring-inset ring-purple-600'
                                   : 'bg-purple-100/80 text-purple-950'
@@ -4941,7 +4957,7 @@ export default function ReportsPage() {
                                   : 'Is land held by company for bonafide industrial purpose under Sec 89 & 89-A (Vidarbha) / Sec 47 & 47-A (Hyderabad)? (Yes/No)'
                               }
                             >
-                              <div className="pt-1 pb-1 leading-snug whitespace-normal break-words max-w-[440px] mx-auto text-center font-black">
+                              <div className="leading-snug whitespace-normal break-words max-w-[410px] mx-auto text-center font-bold text-[10.5px]">
                                 {isMarathi
                                   ? 'सदर जमीन महाराष्ट्र कुळ वहिवाट व शेतजमीन (विदर्भ प्रदेश) अधिनियम 1948 चे कलम 89 व 89 अ/महाराष्ट्र कुळ वहिवाट व शेतजमीन (हैद्राबाद प्रदेश) अधिनियम 1950 चे कलम 47 व 47 अ अन्वये ख-याखु-या औद्योगिक प्रयोजनाकरिता कंपनीने धारण केलेली आहे काय ? (होय/नाही)'
                                   : 'Is land held by company for bonafide industrial purpose under Sec 89 & 89-A (Vidarbha) / Sec 47 & 47-A (Hyderabad)? (Yes/No)'}
@@ -4958,7 +4974,7 @@ export default function ReportsPage() {
                           <th
                             key={col.num}
                             rowSpan={2}
-                            className={`py-2 px-3 border-r text-left text-xs font-black align-middle whitespace-normal break-words transition-all duration-150 cursor-pointer hover:brightness-95 hover:shadow-xs ${col.minW} ${
+                            className={`py-1 px-2 border-r text-left text-[11px] font-bold align-middle whitespace-normal break-words transition-all duration-150 cursor-pointer hover:brightness-95 ${col.minW} ${
                               isColActive
                                 ? 'bg-blue-200 text-blue-950 font-black ring-2 ring-inset ring-blue-500'
                                 : col.group === 'renumbering'
@@ -4969,7 +4985,7 @@ export default function ReportsPage() {
                             }`}
                             title={isMarathi ? col.title : (col.titleEn || col.title)}
                           >
-                            <div className="pt-1 pb-1 leading-snug whitespace-normal break-words font-black">
+                            <div className="leading-snug whitespace-normal break-words font-bold text-[10.5px] pt-0.5 pb-0.5">
                               {isMarathi ? col.title : (col.titleEn || col.title)}
                             </div>
                           </th>
@@ -4978,15 +4994,15 @@ export default function ReportsPage() {
                     </tr>
 
                     {/* Level 3: Area Sub-headers (कृषक व अकृषक) & Section 89/89A Sub-headers (43, 44, 45) */}
-                    <tr className="bg-slate-100 text-slate-800 font-black border-b border-slate-300 text-center text-[11px] select-none">
-                      <th className={`py-1.5 px-2 border-r border-slate-300 w-20 text-right transition-all duration-150 hover:bg-slate-200/90 cursor-pointer ${
+                    <tr className="bg-slate-100 text-slate-800 font-black border-b border-slate-300 text-center text-[10px] select-none">
+                      <th className={`py-1 px-1.5 border-r border-slate-300 w-18 text-right transition-all duration-150 hover:bg-slate-200/90 cursor-pointer ${
                         selectedCell?.view === 'timeline' && selectedCell?.colKey === 'krushakArea'
                           ? 'bg-blue-200 text-blue-950 font-black ring-2 ring-inset ring-blue-500'
                           : selectedKpiFilter === 'area' ? 'bg-emerald-200 text-emerald-950 font-black ring-1 ring-emerald-500' : 'bg-slate-100'
                       }`}>
                         {isMarathi ? 'कृषक (हे.आर)' : 'Agri (Ha.R)'}
                       </th>
-                      <th className={`py-1.5 px-2 border-r border-slate-300 w-22 text-right transition-all duration-150 hover:bg-slate-200/90 cursor-pointer ${
+                      <th className={`py-1 px-1.5 border-r border-slate-300 w-20 text-right transition-all duration-150 hover:bg-slate-200/90 cursor-pointer ${
                         selectedCell?.view === 'timeline' && selectedCell?.colKey === 'akrushakArea'
                           ? 'bg-blue-200 text-blue-950 font-black ring-2 ring-inset ring-blue-500'
                           : 'bg-slate-100 text-slate-700'
@@ -4995,7 +5011,7 @@ export default function ReportsPage() {
                       </th>
 
                       {/* Col 43 Sub-header: खरेदी दिनांक */}
-                      <th className={`py-1.5 px-2 border-r border-purple-200 w-[140px] min-w-[140px] max-w-[140px] whitespace-normal break-words text-center text-xs font-black align-middle transition-all duration-150 hover:bg-purple-100 cursor-pointer ${
+                      <th className={`py-1 px-1.5 border-r border-purple-200 w-[120px] min-w-[120px] max-w-[120px] whitespace-normal break-words text-center text-[11px] font-bold align-middle transition-all duration-150 hover:bg-purple-100 cursor-pointer ${
                         selectedCell?.view === 'timeline' && selectedCell?.colKey === 'point_43'
                           ? 'bg-blue-200 text-blue-950 font-black ring-2 ring-inset ring-blue-500'
                           : 'bg-purple-50 text-purple-950'
@@ -5006,7 +5022,7 @@ export default function ReportsPage() {
                       </th>
 
                       {/* Col 44 Sub-header: वापर सुरू केला आहे काय? */}
-                      <th className={`py-1.5 px-2 border-r border-purple-200 w-[140px] min-w-[140px] max-w-[140px] whitespace-normal break-words text-center text-xs font-black align-middle transition-all duration-150 hover:bg-purple-100 cursor-pointer ${
+                      <th className={`py-1 px-1.5 border-r border-purple-200 w-[130px] min-w-[130px] max-w-[130px] whitespace-normal break-words text-center text-[11px] font-bold align-middle transition-all duration-150 hover:bg-purple-100 cursor-pointer ${
                         selectedCell?.view === 'timeline' && selectedCell?.colKey === 'point_44'
                           ? 'bg-blue-200 text-blue-950 font-black ring-2 ring-inset ring-blue-500'
                           : 'bg-purple-50 text-purple-950'
@@ -5017,33 +5033,33 @@ export default function ReportsPage() {
                       </th>
 
                       {/* Col 45 Sub-header: विना परवानगी/हस्तांतरण/वापरात बदल झाला आहे काय ? */}
-                      <th className={`py-1.5 px-2 border-r border-purple-300 w-[180px] min-w-[180px] max-w-[180px] whitespace-normal break-words text-center text-xs font-black align-middle transition-all duration-150 hover:bg-purple-100 cursor-pointer ${
+                      <th className={`py-1 px-1.5 border-r border-purple-300 w-[170px] min-w-[170px] max-w-[170px] whitespace-normal break-words text-center text-[11px] font-bold align-middle transition-all duration-150 hover:bg-purple-100 cursor-pointer ${
                         selectedCell?.view === 'timeline' && selectedCell?.colKey === 'point_45'
                           ? 'bg-blue-200 text-blue-950 font-black ring-2 ring-inset ring-blue-500'
                           : 'bg-purple-50 text-purple-950'
                       }`} title={isMarathi ? 'विना परवानगी/हस्तांतरण/वापरात बदल झाला आहे काय ?' : 'Unauthorized transfer or change of land use?'}>
                         <div className="whitespace-normal break-words text-center leading-tight">
-                          {isMarathi ? 'विना परवानगी/हस्तांतरण/वापरात बदल झाला आहे काय ?' : 'Unauthorized transfer / change of use?'}
+                          {isMarathi ? 'विना परवानगी/हस्तांतरण/वापरात बदल?' : 'Unauthorized transfer / use change?'}
                         </div>
                       </th>
                     </tr>
 
-                    {/* Level 4: Official Row Numbering (High Contrast with Group-Colored Backgrounds & Hover Animation) */}
-                    <tr className="text-xs font-mono font-black text-center border-b-2 border-slate-400 select-none shadow-[0_2px_4px_rgba(0,0,0,0.08)]">
-                      <th className={`py-1 border-r border-slate-300 transition-all duration-150 hover:bg-slate-300 cursor-pointer ${selectedCell?.view === 'timeline' && selectedCell?.colKey === 'srNo' ? 'bg-blue-600 text-white font-black' : 'bg-slate-200 text-slate-800'}`}>{isMarathi ? 'अ.क्र.' : 'Sr.'}</th>
-                      <th className={`py-1 border-r border-slate-300 transition-all duration-150 hover:bg-slate-300 cursor-pointer ${selectedCell?.view === 'timeline' && selectedCell?.colKey === 'village' ? 'bg-blue-600 text-white font-black' : 'bg-slate-200 text-slate-800'}`}>{isMarathi ? 'गाव' : 'Village'}</th>
-                      <th className={`py-1 border-r border-slate-300 transition-all duration-150 hover:bg-slate-300 cursor-pointer ${selectedCell?.view === 'timeline' && selectedCell?.colKey === 'gatNumber' ? 'bg-blue-600 text-white font-black' : 'bg-slate-200 text-slate-800'}`}>{isMarathi ? 'सर्व्हे' : 'Survey'}</th>
-                      <th className={`py-1 border-r border-slate-300 transition-all duration-150 hover:bg-slate-300 cursor-pointer ${selectedCell?.view === 'timeline' && selectedCell?.colKey === 'krushakArea' ? 'bg-blue-600 text-white font-black' : 'bg-slate-200 text-slate-800'}`}>{isMarathi ? 'कृषक' : 'Agri'}</th>
-                      <th className={`py-1 border-r border-slate-300 transition-all duration-150 hover:bg-slate-300 cursor-pointer ${selectedCell?.view === 'timeline' && selectedCell?.colKey === 'akrushakArea' ? 'bg-blue-600 text-white font-black' : 'bg-slate-200 text-slate-800'}`}>{isMarathi ? 'अकृषक' : 'Non-Agri'}</th>
-                      <th className={`py-1 border-r border-slate-300 transition-all duration-150 hover:bg-slate-300 cursor-pointer ${selectedCell?.view === 'timeline' && selectedCell?.colKey === 'tenure' ? 'bg-blue-600 text-white font-black' : 'bg-slate-200 text-slate-800'}`}>{isMarathi ? 'वर्ग' : 'Class'}</th>
-                      <th className={`py-1 border-r border-slate-300 transition-all duration-150 hover:bg-indigo-200 cursor-pointer ${selectedCell?.view === 'timeline' && selectedCell?.colKey === 'owner' ? 'bg-blue-600 text-white font-black' : 'bg-indigo-100 text-indigo-950'}`}>{isMarathi ? 'नाव' : 'Name'}</th>
-                      <th className={`py-1 border-r border-slate-300 transition-all duration-150 hover:bg-slate-300 cursor-pointer ${selectedCell?.view === 'timeline' && selectedCell?.colKey === 'otherRights' ? 'bg-blue-600 text-white font-black' : 'bg-slate-200 text-slate-800'}`}>{isMarathi ? 'इतर हक्क' : 'Other'}</th>
+                    {/* Level 4: Official Row Numbering (Compact) */}
+                    <tr className="text-[10px] font-mono font-black text-center border-b-2 border-slate-400 select-none shadow-[0_1px_2px_rgba(0,0,0,0.06)]">
+                      <th className={`py-0.5 border-r border-slate-300 transition-all duration-150 hover:bg-slate-300 cursor-pointer ${selectedCell?.view === 'timeline' && selectedCell?.colKey === 'srNo' ? 'bg-blue-600 text-white font-black' : 'bg-slate-200 text-slate-800'}`}>{isMarathi ? 'अ.क्र.' : 'Sr.'}</th>
+                      <th className={`py-0.5 border-r border-slate-300 transition-all duration-150 hover:bg-slate-300 cursor-pointer ${selectedCell?.view === 'timeline' && selectedCell?.colKey === 'village' ? 'bg-blue-600 text-white font-black' : 'bg-slate-200 text-slate-800'}`}>{isMarathi ? 'गाव' : 'Village'}</th>
+                      <th className={`py-0.5 border-r border-slate-300 transition-all duration-150 hover:bg-slate-300 cursor-pointer ${selectedCell?.view === 'timeline' && selectedCell?.colKey === 'gatNumber' ? 'bg-blue-600 text-white font-black' : 'bg-slate-200 text-slate-800'}`}>{isMarathi ? 'सर्व्हे' : 'Survey'}</th>
+                      <th className={`py-0.5 border-r border-slate-300 transition-all duration-150 hover:bg-slate-300 cursor-pointer ${selectedCell?.view === 'timeline' && selectedCell?.colKey === 'krushakArea' ? 'bg-blue-600 text-white font-black' : 'bg-slate-200 text-slate-800'}`}>{isMarathi ? 'कृषक' : 'Agri'}</th>
+                      <th className={`py-0.5 border-r border-slate-300 transition-all duration-150 hover:bg-slate-300 cursor-pointer ${selectedCell?.view === 'timeline' && selectedCell?.colKey === 'akrushakArea' ? 'bg-blue-600 text-white font-black' : 'bg-slate-200 text-slate-800'}`}>{isMarathi ? 'अकृषक' : 'Non-Agri'}</th>
+                      <th className={`py-0.5 border-r border-slate-300 transition-all duration-150 hover:bg-slate-300 cursor-pointer ${selectedCell?.view === 'timeline' && selectedCell?.colKey === 'tenure' ? 'bg-blue-600 text-white font-black' : 'bg-slate-200 text-slate-800'}`}>{isMarathi ? 'वर्ग' : 'Class'}</th>
+                      <th className={`py-0.5 border-r border-slate-300 transition-all duration-150 hover:bg-indigo-200 cursor-pointer ${selectedCell?.view === 'timeline' && selectedCell?.colKey === 'owner' ? 'bg-blue-600 text-white font-black' : 'bg-indigo-100 text-indigo-950'}`}>{isMarathi ? 'नाव' : 'Name'}</th>
+                      <th className={`py-0.5 border-r border-slate-300 transition-all duration-150 hover:bg-slate-300 cursor-pointer ${selectedCell?.view === 'timeline' && selectedCell?.colKey === 'otherRights' ? 'bg-blue-600 text-white font-black' : 'bg-slate-200 text-slate-800'}`}>{isMarathi ? 'इतर हक्क' : 'Other'}</th>
                       {CHECKLIST_46_COLUMNS.map(col => {
                         const isColActive = selectedCell?.view === 'timeline' && selectedCell?.colKey === `point_${col.num}`;
                         return (
                           <th
                             key={col.num}
-                            className={`py-1 border-r transition-all duration-150 cursor-pointer hover:brightness-90 ${
+                            className={`py-0.5 border-r transition-all duration-150 cursor-pointer hover:brightness-90 ${
                               isColActive
                                 ? 'bg-blue-600 text-white font-black'
                                 : col.num >= 43 && col.num <= 45
@@ -5059,7 +5075,7 @@ export default function ReportsPage() {
                           </th>
                         );
                       })}
-                      <th className="py-1 bg-slate-900 text-slate-300 font-mono">-</th>
+                      <th className="py-0.5 bg-slate-900 text-slate-300 font-mono">-</th>
                     </tr>
                   </thead>
 
@@ -5491,55 +5507,55 @@ export default function ReportsPage() {
                   <table className="w-full text-left border-collapse table-devanagari text-[13px] sm:text-sm min-w-[880px]">
                   <thead className="sticky top-0 z-20 shadow-xs">
                     {/* Header Row 1: Primary Column Names (Unified Executive Dark Slate Theme) */}
-                    <tr className="bg-slate-800 text-slate-100 font-extrabold border-b border-slate-700 text-center select-none text-xs sm:text-[13px] md:text-sm tracking-normal">
-                      <th className={`py-2.5 px-3 border-r border-slate-700 w-12 text-center transition ${selectedCell?.view === 'parcels' && selectedCell?.colKey === 'srNo' ? 'bg-blue-600 text-white font-black' : 'bg-slate-800 text-slate-100'}`}>{isMarathi ? 'अ.क्र.' : 'Sr.'}</th>
-                      <th className={`py-2.5 px-3 border-r border-slate-700 text-left min-w-[120px] transition ${selectedCell?.view === 'parcels' && selectedCell?.colKey === 'village' ? 'bg-blue-600 text-white font-black' : 'bg-slate-800 text-slate-100'}`}>{isMarathi ? 'गावाचे नाव' : 'Village Name'}</th>
-                      <th className={`py-2.5 px-3 border-r border-slate-700 w-24 text-center transition ${selectedCell?.view === 'parcels' && selectedCell?.colKey === 'gatNumber' ? 'bg-blue-600 text-white font-black' : 'bg-slate-800 text-slate-100'}`}>{isMarathi ? 'सर्व्हे / गट क्र.' : 'Survey / Gat No.'}</th>
-                      <th className={`py-2.5 px-3 border-r border-slate-700 w-24 text-right transition-colors ${
+                    <tr className="bg-slate-800 text-slate-100 font-bold border-b border-slate-700 text-center select-none text-xs tracking-normal">
+                      <th className={`py-1.5 px-2 border-r border-slate-700 w-10 text-center transition ${selectedCell?.view === 'parcels' && selectedCell?.colKey === 'srNo' ? 'bg-blue-600 text-white font-black' : 'bg-slate-800 text-slate-100'}`}>{isMarathi ? 'अ.क्र.' : 'Sr.'}</th>
+                      <th className={`py-1.5 px-2 border-r border-slate-700 text-left min-w-[96px] transition ${selectedCell?.view === 'parcels' && selectedCell?.colKey === 'village' ? 'bg-blue-600 text-white font-black' : 'bg-slate-800 text-slate-100'}`}>{isMarathi ? 'गाव' : 'Village'}</th>
+                      <th className={`py-1.5 px-2 border-r border-slate-700 w-20 text-center transition ${selectedCell?.view === 'parcels' && selectedCell?.colKey === 'gatNumber' ? 'bg-blue-600 text-white font-black' : 'bg-slate-800 text-slate-100'}`}>{isMarathi ? 'सर्व्हे क्र.' : 'Survey No.'}</th>
+                      <th className={`py-1.5 px-2 border-r border-slate-700 w-20 text-right transition-colors ${
                         selectedCell?.view === 'parcels' && selectedCell?.colKey === 'area'
                           ? 'bg-blue-600 text-white font-black'
                           : selectedKpiFilter === 'area' ? 'bg-emerald-700 text-white font-black ring-1 ring-inset ring-emerald-400' : 'bg-slate-800 text-slate-100'
                       }`}>
                         {isMarathi ? 'क्षेत्र (हे.आर.)' : 'Area (Ha.R)'}
                       </th>
-                      <th className={`py-2.5 px-3 border-r border-slate-700 text-left min-w-[220px] transition ${
+                      <th className={`py-1.5 px-2 border-r border-slate-700 text-left min-w-[180px] transition ${
                         selectedCell?.view === 'parcels' && selectedCell?.colKey === 'owner'
                           ? 'bg-blue-600 text-white font-black'
                           : 'bg-slate-800 text-slate-100'
                       }`}>
                         {isMarathi ? 'सध्याचे खातेदार / भोगवटादार नाव' : 'Current Khatedar / Occupant Name'}
                       </th>
-                      <th className={`py-2.5 px-3 border-r border-slate-700 w-28 text-center transition-colors ${
+                      <th className={`py-1.5 px-2 border-r border-slate-700 w-24 text-center transition-colors ${
                         selectedCell?.view === 'parcels' && selectedCell?.colKey === 'tenure'
                           ? 'bg-blue-600 text-white font-black'
                           : selectedKpiFilter === 'class2' ? 'bg-amber-700 text-white font-black ring-1 ring-inset ring-amber-400' : 'bg-slate-800 text-slate-100'
                       }`}>
                         {isMarathi ? 'धारणा प्रकार' : 'Tenure Class'}
                       </th>
-                      <th className={`py-2.5 px-3 border-r border-slate-700 text-left min-w-[150px] transition ${selectedCell?.view === 'parcels' && selectedCell?.colKey === 'baselineOwner' ? 'bg-blue-600 text-white font-black' : 'bg-slate-800 text-slate-100'}`}>{isMarathi ? '१९५० मूळ नोंद' : '1950 Baseline Entry'}</th>
-                      <th className={`py-2.5 px-3 border-r border-slate-700 text-left min-w-[180px] transition-colors ${
+                      <th className={`py-1.5 px-2 border-r border-slate-700 text-left min-w-[130px] transition ${selectedCell?.view === 'parcels' && selectedCell?.colKey === 'baselineOwner' ? 'bg-blue-600 text-white font-black' : 'bg-slate-800 text-slate-100'}`}>{isMarathi ? '१९५० मूळ नोंद' : '1950 Baseline Entry'}</th>
+                      <th className={`py-1.5 px-2 border-r border-slate-700 text-left min-w-[150px] transition-colors ${
                         selectedCell?.view === 'parcels' && selectedCell?.colKey === 'statusFinding'
                           ? 'bg-blue-600 text-white font-black'
                           : selectedKpiFilter === 'violations' ? 'bg-rose-700 text-white font-black ring-1 ring-inset ring-rose-400' : 'bg-slate-800 text-slate-100'
                       }`}>
                         {isMarathi ? 'तपासणी निष्कर्ष / सद्यस्थिती' : 'Inspection Finding / Status'}
                       </th>
-                      <th className={`py-2.5 px-3 border-r border-slate-700 text-left min-w-[140px] transition ${selectedCell?.view === 'parcels' && selectedCell?.colKey === 'remarks' ? 'bg-blue-600 text-white font-black' : 'bg-slate-800 text-slate-100'}`}>{isMarathi ? 'शेरा व इतर हक्क' : 'Remarks & Other Rights'}</th>
-                      <th className="py-2.5 px-3 w-16 text-center bg-slate-800 text-slate-100">{isMarathi ? 'तपशील' : 'Details'}</th>
+                      <th className={`py-1.5 px-2 border-r border-slate-700 text-left min-w-[120px] transition ${selectedCell?.view === 'parcels' && selectedCell?.colKey === 'remarks' ? 'bg-blue-600 text-white font-black' : 'bg-slate-800 text-slate-100'}`}>{isMarathi ? 'शेरा व इतर हक्क' : 'Remarks & Other Rights'}</th>
+                      <th className="py-1.5 px-2 w-14 text-center bg-slate-800 text-slate-100">{isMarathi ? 'तपशील' : 'Details'}</th>
                     </tr>
 
                     {/* Header Row 2: Statutory Column Reference Numbers (1 to 10) */}
-                    <tr className="bg-slate-900 text-xs sm:text-[13px] text-slate-300 text-center border-b border-slate-700 font-mono font-bold select-none">
-                      <th className={`py-1 border-r border-slate-800 transition ${selectedCell?.view === 'parcels' && selectedCell?.colKey === 'srNo' ? 'bg-blue-600 text-white' : ''}`}>{isMarathi ? '१' : '1'}</th>
-                      <th className={`py-1 border-r border-slate-800 transition ${selectedCell?.view === 'parcels' && selectedCell?.colKey === 'village' ? 'bg-blue-600 text-white' : ''}`}>{isMarathi ? '२' : '2'}</th>
-                      <th className={`py-1 border-r border-slate-800 transition ${selectedCell?.view === 'parcels' && selectedCell?.colKey === 'gatNumber' ? 'bg-blue-600 text-white' : ''}`}>{isMarathi ? '३' : '3'}</th>
-                      <th className={`py-1 border-r border-slate-800 transition ${selectedCell?.view === 'parcels' && selectedCell?.colKey === 'area' ? 'bg-blue-600 text-white' : ''}`}>{isMarathi ? '४' : '4'}</th>
-                      <th className={`py-1 border-r border-slate-800 transition ${selectedCell?.view === 'parcels' && selectedCell?.colKey === 'owner' ? 'bg-blue-600 text-white' : ''}`}>{isMarathi ? '५' : '5'}</th>
-                      <th className={`py-1 border-r border-slate-800 transition ${selectedCell?.view === 'parcels' && selectedCell?.colKey === 'tenure' ? 'bg-blue-600 text-white' : ''}`}>{isMarathi ? '६' : '6'}</th>
-                      <th className={`py-1 border-r border-slate-800 transition ${selectedCell?.view === 'parcels' && selectedCell?.colKey === 'baselineOwner' ? 'bg-blue-600 text-white' : ''}`}>{isMarathi ? '७' : '7'}</th>
-                      <th className={`py-1 border-r border-slate-800 transition ${selectedCell?.view === 'parcels' && selectedCell?.colKey === 'statusFinding' ? 'bg-blue-600 text-white' : ''}`}>{isMarathi ? '८' : '8'}</th>
-                      <th className={`py-1 border-r border-slate-800 transition ${selectedCell?.view === 'parcels' && selectedCell?.colKey === 'remarks' ? 'bg-blue-600 text-white' : ''}`}>{isMarathi ? '९' : '9'}</th>
-                      <th className="py-1 text-slate-400">{isMarathi ? '१०' : '10'}</th>
+                    <tr className="bg-slate-900 text-[11px] text-slate-300 text-center border-b border-slate-700 font-mono font-bold select-none">
+                      <th className={`py-0.5 border-r border-slate-800 transition ${selectedCell?.view === 'parcels' && selectedCell?.colKey === 'srNo' ? 'bg-blue-600 text-white' : ''}`}>{isMarathi ? '१' : '1'}</th>
+                      <th className={`py-0.5 border-r border-slate-800 transition ${selectedCell?.view === 'parcels' && selectedCell?.colKey === 'village' ? 'bg-blue-600 text-white' : ''}`}>{isMarathi ? '२' : '2'}</th>
+                      <th className={`py-0.5 border-r border-slate-800 transition ${selectedCell?.view === 'parcels' && selectedCell?.colKey === 'gatNumber' ? 'bg-blue-600 text-white' : ''}`}>{isMarathi ? '३' : '3'}</th>
+                      <th className={`py-0.5 border-r border-slate-800 transition ${selectedCell?.view === 'parcels' && selectedCell?.colKey === 'area' ? 'bg-blue-600 text-white' : ''}`}>{isMarathi ? '४' : '4'}</th>
+                      <th className={`py-0.5 border-r border-slate-800 transition ${selectedCell?.view === 'parcels' && selectedCell?.colKey === 'owner' ? 'bg-blue-600 text-white' : ''}`}>{isMarathi ? '५' : '5'}</th>
+                      <th className={`py-0.5 border-r border-slate-800 transition ${selectedCell?.view === 'parcels' && selectedCell?.colKey === 'tenure' ? 'bg-blue-600 text-white' : ''}`}>{isMarathi ? '६' : '6'}</th>
+                      <th className={`py-0.5 border-r border-slate-800 transition ${selectedCell?.view === 'parcels' && selectedCell?.colKey === 'baselineOwner' ? 'bg-blue-600 text-white' : ''}`}>{isMarathi ? '७' : '7'}</th>
+                      <th className={`py-0.5 border-r border-slate-800 transition ${selectedCell?.view === 'parcels' && selectedCell?.colKey === 'statusFinding' ? 'bg-blue-600 text-white' : ''}`}>{isMarathi ? '८' : '8'}</th>
+                      <th className={`py-0.5 border-r border-slate-800 transition ${selectedCell?.view === 'parcels' && selectedCell?.colKey === 'remarks' ? 'bg-blue-600 text-white' : ''}`}>{isMarathi ? '९' : '9'}</th>
+                      <th className="py-0.5 text-slate-400">{isMarathi ? '१०' : '10'}</th>
                     </tr>
                   </thead>
                   <tbody className={`divide-y divide-slate-100 transition-opacity duration-200 ${loading ? 'opacity-40 pointer-events-none select-none' : 'opacity-100'}`}>
