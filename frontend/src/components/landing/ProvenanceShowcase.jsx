@@ -91,7 +91,7 @@ export default function ProvenanceShowcase() {
 
   return (
     <section id="provenance" className="py-7 sm:py-9 bg-slate-50/60 text-slate-900 relative border-b border-slate-200/80">
-      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
+      <div className="w-full px-[clamp(1rem,4vw,4rem)]">
         {/* Section Header */}
         <div className="text-center max-w-3xl mx-auto space-y-1.5 mb-5 sm:mb-6">
           <div className="inline-flex items-center gap-2 px-3 py-0.5 rounded-full bg-indigo-50 text-indigo-700 text-xs font-semibold border border-indigo-200/80">

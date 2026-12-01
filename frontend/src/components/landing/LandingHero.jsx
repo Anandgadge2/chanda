@@ -12,6 +12,12 @@ import {
   Sparkles,
   Play,
   Pause,
+  FileCheck2,
+  History,
+  Lock,
+  Trees,
+  Factory,
+  HeartHandshake,
 } from 'lucide-react';
 import { api } from '../../lib/api';
 import { useTranslation } from '../LanguageContext';
@@ -28,13 +34,20 @@ const CHANDRAPUR_BANNERS = [
     numeralEn: '01',
     badgeMr: 'जिल्हा मुख्यालय • MLRC १९६६',
     badgeEn: 'District HQ • MLRC 1966',
-    titleMr: 'जिल्हाधिकारी कार्यालय, चंद्रपूर',
-    titleEn: 'District Collectorate & Revenue Headquarters, Chandrapur',
-    descMr: 'जमीन महसूल प्रशासन, ऐतिहासिक १९५० मूळ हक्कनोंदी साखळी व ४२,०००+ भूखंडांचे पारदर्शक डिजिटल संनियंत्रण.',
-    descEn: 'Land revenue administration, 1950 baseline title provenance verification, and transparent monitoring across 42,000+ parcels.',
-    primaryCtaMr: 'महसूल सेवा व अभिलेख शोधा',
+    headlineTopMr: 'जिल्हाधिकारी कार्यालय, चंद्रपूर',
+    headlineAccentMr: 'डिजिटल भू-अभिलेख पोर्टल',
+    headlineTopEn: 'District Collectorate Chandrapur',
+    headlineAccentEn: 'Digital Land Governance',
+    descMr: '१९५० मूळ हक्कनोंदी साखळी व ४२,०००+ भूखंडांचे पारदर्शक डिजिटल संनियंत्रण.',
+    descEn: '1950 baseline title provenance verification & transparent oversight across 42,000+ parcels.',
+    primaryCtaMr: 'महसूल अभिलेख शोधा',
     primaryCtaEn: 'Search Revenue Records',
     primaryHref: '/parcels',
+    pillars: [
+      { icon: ShieldCheck, titleMr: 'सुरक्षित', titleEn: 'Secure', subMr: 'शासकीय प्रमाणित अभिलेख', subEn: 'Govt verified records' },
+      { icon: History, titleMr: '१९५० साखळी', titleEn: '1950 Trace', subMr: 'मूळ मालकी पडताळणी', subEn: 'Baseline title audit' },
+      { icon: FileCheck2, titleMr: 'कागदविरहित', titleEn: 'Paperless', subMr: 'तत्काळ डिजिटल ७/१२', subEn: 'Instant digital 7/12' },
+    ],
   },
   {
     id: 'collectorate-bhavan',
@@ -43,15 +56,22 @@ const CHANDRAPUR_BANNERS = [
     shortLabelEn: 'Collectorate Campus',
     numeralMr: '०२',
     numeralEn: '02',
-    badgeMr: 'जिल्हाधिकारी कार्यालय • मुख्य संकुल',
-    badgeEn: 'Collectorate Campus • Main Bhavan',
-    titleMr: 'जिल्हाधिकारी कार्यालय, चंद्रपूर • मुख्य प्रशासकीय संकुल',
-    titleEn: 'District Collectorate Office, Chandrapur • Administrative Campus',
-    descMr: 'चंद्रपूर जिल्ह्याचे सर्वोच्च महसूल व प्रशासकीय केंद्र, जिल्हादंडाधिकारी, अपर जिल्हाधिकारी व भूमी अभिलेख समन्वय मुख्यालय.',
-    descEn: 'Apex administrative and revenue headquarters of Chandrapur district, coordinating revenue administration, magisterial oversight and land records governance.',
-    primaryCtaMr: 'प्रशासकीय रचना व डॅशबोर्ड',
-    primaryCtaEn: 'View Revenue Dashboard',
+    badgeMr: 'मुख्य प्रशासकीय संकुल',
+    badgeEn: 'Main Bhavan • Apex HQ',
+    headlineTopMr: 'जिल्हाधिकारी मुख्य संकुल',
+    headlineAccentMr: 'महसूल व न्यायिक समन्वय',
+    headlineTopEn: 'Collectorate Main Campus',
+    headlineAccentEn: 'Revenue & Judicial Hub',
+    descMr: 'जिल्हादंडाधिकारी, SDO व तहसीलदार कार्यालयांचे एकात्मिक महसूल नियंत्रण केंद्र.',
+    descEn: 'Unified revenue headquarters coordinating magisterial oversight & SDO/Tehsildar courts.',
+    primaryCtaMr: 'डॅशबोर्ड पहा',
+    primaryCtaEn: 'View Dashboard',
     primaryHref: '/dashboard',
+    pillars: [
+      { icon: Landmark, titleMr: '१५ तालुके', titleEn: '15 Talukas', subMr: 'संपूर्ण जिल्हा संनियंत्रण', subEn: 'District-wide oversight' },
+      { icon: Lock, titleMr: 'वैधानिक अचूकता', titleEn: 'Statutory', subMr: 'MLRC १९६६ अंतर्गत', subEn: 'Under MLRC 1966' },
+      { icon: FileCheck2, titleMr: 'प्रपत्र-३ अहवाल', titleEn: 'Prapatra-3', subMr: 'स्वयंचलित ऑडिट पुस्तिका', subEn: 'Automated audit export' },
+    ],
   },
   {
     id: 'fort',
@@ -62,13 +82,20 @@ const CHANDRAPUR_BANNERS = [
     numeralEn: '03',
     badgeMr: 'ऐतिहासिक वारसा • गोंड साम्राज्य',
     badgeEn: 'Historic Heritage • Gond Dynasty',
-    titleMr: 'चांदा किल्ला व ऐतिहासिक तटबंदी',
-    titleEn: 'Historic Chanda Fort & Cadastral Fortifications',
-    descMr: 'गोंड राजा खांडक्या बल्लाळ शाह यांची ऐतिहासिक राजधानी व १६ व्या शतकातील पुरातन शासकीय भू-सीमांचे वैधानिक जतन.',
-    descEn: 'Historic capital of Gond King Khandkya Ballal Shah with statutory preservation of 16th-century sovereign boundaries.',
+    headlineTopMr: 'चांदा किल्ला व तटबंदी',
+    headlineAccentMr: 'ऐतिहासिक भू-सीमा जतन',
+    headlineTopEn: 'Historic Chanda Fort',
+    headlineAccentEn: 'Sovereign Boundary Vault',
+    descMr: '१६ व्या शतकातील पुरातन शासकीय भू-सीमांचे व ऐतिहासिक मालमत्तांचे वैधानिक संरक्षण.',
+    descEn: 'Statutory preservation of 16th-century sovereign boundaries & heritage cadastral maps.',
     primaryCtaMr: 'ऐतिहासिक भूखंड पहा',
     primaryCtaEn: 'View Historic Parcels',
     primaryHref: '/parcels?taluka=chandrapur',
+    pillars: [
+      { icon: Compass, titleMr: 'GIS मोजणी', titleEn: 'GIS Mapped', subMr: 'अचूक गट व सर्व्हे क्र.', subEn: 'Exact Gat & Survey No.' },
+      { icon: History, titleMr: 'जुने उतारे', titleEn: 'Old Archives', subMr: 'रॅक व गठ्ठा समन्वय', subEn: 'Rack & bundle linked' },
+      { icon: ShieldCheck, titleMr: 'वारसा संरक्षण', titleEn: 'Protected', subMr: 'अतिक्रमण प्रतिबंधित', subEn: 'Encroachment guarded' },
+    ],
   },
   {
     id: 'tadoba',
@@ -77,15 +104,22 @@ const CHANDRAPUR_BANNERS = [
     shortLabelEn: 'Tadoba Reserve',
     numeralMr: '०४',
     numeralEn: '04',
-    badgeMr: 'वनजमीन व पर्यावरण संवर्धन',
-    badgeEn: 'Forest Land & Conservation',
-    titleMr: 'ताडोबा-अंधारी वनसंपदा व इरई खोरे',
-    titleEn: 'Tadoba-Andhari Tiger Reserve & Eco-Sensitive Zone',
-    descMr: 'महाराष्ट्रातील आद्य राष्ट्रीय उद्यान, वन महसूल हक्क, गायरान जमीन संरक्षण व पर्यावरणदृष्ट्या संवेदनशील परिसराचे संनियंत्रण.',
-    descEn: 'Pioneer national park of Maharashtra, forest revenue rights, gairan grazing land protection and eco-sensitive oversight.',
-    primaryCtaMr: 'वनजमीन व गायरान अभिलेख',
+    badgeMr: 'वनजमीन व गायरान संरक्षण',
+    badgeEn: 'Forest & Gairan Protection',
+    headlineTopMr: 'ताडोबा-अंधारी वनसंपदा',
+    headlineAccentMr: 'वन व गायरान जमीन सुरक्षा',
+    headlineTopEn: 'Tadoba-Andhari Reserve',
+    headlineAccentEn: 'Forest & Gairan Shield',
+    descMr: 'राखीव वन महसूल हक्क, गायरान जमीन संरक्षण व इको-सेन्सिटिव्ह क्षेत्र संनियंत्रण.',
+    descEn: 'Reserved forest revenue rights, gairan grazing land protection & eco-sensitive oversight.',
+    primaryCtaMr: 'वन व गायरान अभिलेख',
     primaryCtaEn: 'Forest & Gairan Records',
     primaryHref: '/parcels',
+    pillars: [
+      { icon: Trees, titleMr: 'वनसंवर्धन', titleEn: 'Eco-Guard', subMr: 'राखीव वनजमीन नोंद', subEn: 'Reserved forest tracking' },
+      { icon: ShieldCheck, titleMr: 'कलम ५०-५४', titleEn: 'Sec 50-54', subMr: 'गायरान अतिक्रमण रोख', subEn: 'Gairan encroachment check' },
+      { icon: FileCheck2, titleMr: 'शासन जमा', titleEn: 'Govt Vested', subMr: 'त्वरित पुनर्प्राप्ती आदेश', subEn: 'Rapid repossession logs' },
+    ],
   },
   {
     id: 'mahakali',
@@ -95,14 +129,21 @@ const CHANDRAPUR_BANNERS = [
     numeralMr: '०५',
     numeralEn: '05',
     badgeMr: 'धार्मिक व देवस्थान इनाम जमीन',
-    badgeEn: 'Religious & Devasthan Inam Land',
-    titleMr: 'श्री महाकाली देवी मंदिर देवस्थान',
-    titleEn: 'Shree Mahakali Devi Temple Trust & Devasthan Lands',
-    descMr: 'विदर्भाचे आराध्य दैवत, देवस्थान इनाम वर्ग-३ हक्कनोंदी व भाविकांसाठी सार्वजनिक सोयी-सुविधा भूखंडांचे पारदर्शक व्यवस्थापन.',
-    descEn: 'Revered deity of Vidarbha, Devasthan Class-3 inam title governance, and transparent public utility land management.',
-    primaryCtaMr: 'देवस्थान जमीन नोंदी पहा',
+    badgeEn: 'Devasthan Inam Land',
+    headlineTopMr: 'श्री महाकाली देवस्थान',
+    headlineAccentMr: 'इनाम वर्ग-३ हक्क संरक्षण',
+    headlineTopEn: 'Shree Mahakali Temple Trust',
+    headlineAccentEn: 'Devasthan Inam Governance',
+    descMr: 'देवस्थान इनाम वर्ग-३ हक्कनोंदी व सार्वजनिक विश्वस्त भूखंडांचे पारदर्शक व्यवस्थापन.',
+    descEn: 'Transparent Devasthan Class-3 inam title governance & public utility land management.',
+    primaryCtaMr: 'देवस्थान नोंदी पहा',
     primaryCtaEn: 'Devasthan Land Records',
     primaryHref: '/parcels?taluka=chandrapur',
+    pillars: [
+      { icon: Lock, titleMr: 'हस्तांतरण बंदी', titleEn: 'Non-Alienable', subMr: 'अनधिकृत विक्रीस प्रतिबंध', subEn: 'Transfer strictly barred' },
+      { icon: ShieldCheck, titleMr: 'न्यास नियंत्रण', titleEn: 'Trust Audit', subMr: 'स्पष्ट विश्वस्त मालकी', subEn: 'Verified trust title' },
+      { icon: FileCheck2, titleMr: 'फेरफार तपासणी', titleEn: 'Mutation Check', subMr: 'पोकळीस्त नोंदी शोध', subEn: 'Hollow entry detection' },
+    ],
   },
   {
     id: 'ballarpur',
@@ -113,13 +154,20 @@ const CHANDRAPUR_BANNERS = [
     numeralEn: '06',
     badgeMr: 'खनिज व औद्योगिक विकास',
     badgeEn: 'Mining & Industrial Zone',
-    titleMr: 'बल्लारपूर कोळसा व औद्योगिक क्षेत्र',
-    titleEn: 'Ballarpur Coalfields, Mining Leases & Industry',
-    descMr: 'खनिज उत्खनन भाडेपट्टे (Mining Leases), औद्योगिक भू-संपादन व शासकीय महसूल संकलन संनियंत्रण प्रणाली.',
-    descEn: 'Cadastral mining lease oversight, industrial land acquisition, and state revenue collection governance.',
+    headlineTopMr: 'बल्लारपूर औद्योगिक क्षेत्र',
+    headlineAccentMr: 'खनिज पट्टे व NA संनियंत्रण',
+    headlineTopEn: 'Ballarpur Industrial Belt',
+    headlineAccentEn: 'Mining & NA Oversight',
+    descMr: 'खनिज उत्खनन भाडेपट्टे, औद्योगिक भू-संपादन व अकृषिक (NA) वापर तपासणी.',
+    descEn: 'Cadastral mining lease oversight, industrial acquisition & NA conversion verification.',
     primaryCtaMr: 'औद्योगिक भूखंड शोधा',
     primaryCtaEn: 'Search Industrial Parcels',
     primaryHref: '/parcels?taluka=ballarpur',
+    pillars: [
+      { icon: Factory, titleMr: 'NA तपासणी', titleEn: 'NA Audit', subMr: 'कलम ४४ व ४५ पडताळणी', subEn: 'Sec 44 & 45 compliance' },
+      { icon: Compass, titleMr: 'भाडेपट्टा नकाशा', titleEn: 'Lease Map', subMr: 'खनिज क्षेत्र सीमांकन', subEn: 'Mining boundary trace' },
+      { icon: FileCheck2, titleMr: 'महसूल वसुली', titleEn: 'Revenue', subMr: 'पारदर्शक आकारणी नोंद', subEn: 'Transparent assessment' },
+    ],
   },
   {
     id: 'anandwan',
@@ -130,13 +178,20 @@ const CHANDRAPUR_BANNERS = [
     numeralEn: '07',
     badgeMr: 'समाजसेवा भूमी वारसा',
     badgeEn: 'Humanitarian Land Heritage',
-    titleMr: 'आनंदवन, वरोरा • सामाजिक संस्था',
-    titleEn: 'Anandwan Warora • Humanitarian Land Trust',
-    descMr: 'पद्मविभूषण बाबा आमटे यांची कर्मभूमी, महारोगी सेवा समिती व सार्वजनिक विश्वस्त संस्थांच्या भू-अभिलेख संरक्षण प्रणाली.',
-    descEn: 'Legacy ground of Padma Vibhushan Baba Amte, Maharogi Seva Samiti, and statutory protection of public trust estates.',
-    primaryCtaMr: 'संस्था भूखंड साखळी पहा',
-    primaryCtaEn: 'Inspect Trust Title Chain',
+    headlineTopMr: 'आनंदवन, वरोरा',
+    headlineAccentMr: 'सार्वजनिक विश्वस्त भूमी संरक्षण',
+    headlineTopEn: 'Anandwan Warora',
+    headlineAccentEn: 'Humanitarian Trust Estate',
+    descMr: 'पद्मविभूषण बाबा आमटे यांची कर्मभूमी व सामाजिक विश्वस्त संस्थांच्या भू-अभिलेखांचे जतन.',
+    descEn: 'Legacy ground of Padma Vibhushan Baba Amte & statutory protection of public trust estates.',
+    primaryCtaMr: 'संस्था भूखंड पहा',
+    primaryCtaEn: 'Inspect Trust Records',
     primaryHref: '/parcels?taluka=warora',
+    pillars: [
+      { icon: HeartHandshake, titleMr: 'विश्वस्त संरक्षण', titleEn: 'Trust Shield', subMr: 'शासकीय अनुदानित भूमी', subEn: 'Granted estate audit' },
+      { icon: History, titleMr: 'मूळ दस्तऐवज', titleEn: 'Origin Deeds', subMr: 'डिजिटल दस्तऐवज तिजोरी', subEn: 'Digital DMS archive' },
+      { icon: ShieldCheck, titleMr: 'शर्तभंग मुक्त', titleEn: 'Compliant', subMr: 'नियमित क्षेत्र पडताळणी', subEn: 'Regular compliance check' },
+    ],
   },
 ];
 
@@ -144,7 +199,6 @@ export default function LandingHero({ onOpenAuth }) {
   const { isMarathi } = useTranslation();
   const [currentSlide, setCurrentSlide] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
-  const [progressKey, setProgressKey] = useState(0);
   const [liveStats, setLiveStats] = useState({
     talukas: 15,
     villages: 663,
@@ -168,17 +222,14 @@ export default function LandingHero({ onOpenAuth }) {
 
   const goToNextSlide = useCallback(() => {
     setCurrentSlide((prev) => (prev + 1) % CHANDRAPUR_BANNERS.length);
-    setProgressKey((prev) => prev + 1);
   }, []);
 
   const goToPrevSlide = useCallback(() => {
     setCurrentSlide((prev) => (prev - 1 + CHANDRAPUR_BANNERS.length) % CHANDRAPUR_BANNERS.length);
-    setProgressKey((prev) => prev + 1);
   }, []);
 
   const goToSlide = useCallback((index) => {
     setCurrentSlide(index);
-    setProgressKey((prev) => prev + 1);
   }, []);
 
   // Autoplay timer
@@ -204,210 +255,121 @@ export default function LandingHero({ onOpenAuth }) {
   };
 
   const activeBanner = CHANDRAPUR_BANNERS[currentSlide];
+  const prevIndex = (currentSlide - 1 + CHANDRAPUR_BANNERS.length) % CHANDRAPUR_BANNERS.length;
+  const nextIndex = (currentSlide + 1) % CHANDRAPUR_BANNERS.length;
+  const prevBanner = CHANDRAPUR_BANNERS[prevIndex];
+  const nextBanner = CHANDRAPUR_BANNERS[nextIndex];
+
+  // Touch swipe support for mobile
+  const [touchStartX, setTouchStartX] = useState(null);
+  const handleTouchStart = (e) => setTouchStartX(e.touches[0].clientX);
+  const handleTouchEnd = (e) => {
+    if (touchStartX === null) return;
+    const diff = touchStartX - e.changedTouches[0].clientX;
+    if (Math.abs(diff) > 45) {
+      if (diff > 0) goToNextSlide();
+      else goToPrevSlide();
+    }
+    setTouchStartX(null);
+  };
 
   return (
     <section
       id="search-section"
-      className="relative bg-gradient-to-b from-indigo-50/20 via-slate-50 to-white text-slate-900 pt-3 sm:pt-4 pb-6 sm:pb-8 border-b border-slate-200/80"
+      className="relative bg-gradient-to-b from-brand-50/60 via-parchment-100 to-parchment-50 text-governance-900 pt-6 sm:pt-8 pb-8 sm:pb-10 border-b border-parchment-300/80 overflow-hidden"
       aria-label={isMarathi ? 'चंद्रपूर जिल्हा प्रशासन मुख्य बॅनर' : 'Chandrapur District Administration Main Banner'}
     >
-      {/* Full-width Responsive Showcase Container */}
-      <div className="w-full max-w-7xl 2xl:max-w-[1536px] mx-auto px-2.5 sm:px-6 lg:px-8 mb-4 sm:mb-6">
-        <div
-          role="region"
-          aria-roledescription="carousel"
-          aria-label={isMarathi ? 'जिल्हाधिकारी कार्यालय चंद्रपूर मुख्य दालन' : 'District Collectorate Chandrapur Main Showcase'}
-          tabIndex={0}
-          onKeyDown={handleKeyDown}
-          onMouseEnter={() => setIsPaused(true)}
-          onMouseLeave={() => setIsPaused(false)}
-          className="relative w-full h-[390px] xs:h-[415px] sm:h-[440px] md:h-[470px] lg:h-[500px] xl:h-[520px] rounded-2xl sm:rounded-3xl overflow-hidden border border-slate-200/90 shadow-2xl shadow-slate-900/10 bg-slate-950 focus:outline-hidden focus:ring-2 focus:ring-indigo-500 group"
-        >
-          {/* High-Tech Gradient Accent Top Line */}
-          <div
-            className="absolute top-0 left-0 right-0 h-[3px] z-30 bg-gradient-to-r from-indigo-500 via-cyan-400 to-indigo-600 shadow-xs"
-            aria-hidden="true"
-          />
+      {/* DigiLocker-Style Center-Stage Peeking Carousel */}
+      <div
+        role="region"
+        aria-roledescription="carousel"
+        aria-label={isMarathi ? 'जिल्हाधिकारी कार्यालय चंद्रपूर मुख्य दालन' : 'District Collectorate Chandrapur Main Showcase'}
+        tabIndex={0}
+        onKeyDown={handleKeyDown}
+        onMouseEnter={() => setIsPaused(true)}
+        onMouseLeave={() => setIsPaused(false)}
+        onTouchStart={handleTouchStart}
+        onTouchEnd={handleTouchEnd}
+        className="relative w-full mb-6 sm:mb-8 focus:outline-hidden"
+      >
+        <div className="w-full px-[clamp(1rem,4vw,4rem)] flex items-stretch justify-center gap-[clamp(0.75rem,1.5vw,1.5rem)]">
+          {/* Left Peeking Previous Slide (Desktop / Tablet) */}
+          <button
+            type="button"
+            onClick={goToPrevSlide}
+            aria-label={isMarathi ? 'मागील स्लाइड पहा' : 'View previous slide'}
+            className="hidden lg:flex shrink-0 w-[6%] xl:w-[7%] min-w-[56px] max-w-[110px] rounded-2xl sm:rounded-3xl overflow-hidden bg-parchment-50 border border-parchment-300/80 shadow-md opacity-60 hover:opacity-85 transition-all duration-300 cursor-pointer relative text-left"
+          >
+            <img
+              src={prevBanner.image}
+              alt=""
+              className="absolute inset-0 w-full h-full object-cover object-center"
+            />
+            <div className="absolute inset-0 bg-gradient-to-l from-parchment-100/75 via-parchment-100/35 to-parchment-100/15" />
+          </button>
 
-          {/* Full High-Definition Photographic Showcase */}
-          {CHANDRAPUR_BANNERS.map((banner, index) => {
-            const isActive = index === currentSlide;
-            return (
-              <div
-                key={banner.id}
-                className={`absolute inset-0 transition-opacity duration-700 ease-in-out ${
-                  isActive ? 'opacity-100 z-10' : 'opacity-0 z-0 pointer-events-none'
-                }`}
-                aria-hidden={!isActive}
-              >
-                <img
-                  src={banner.image}
-                  alt={banner.titleMr}
-                  className={`w-full h-full object-cover object-center transition-transform duration-[6000ms] ease-out ${
-                    isActive ? 'scale-105' : 'scale-100'
-                  }`}
-                />
-                {/* Natural Cinematic Vignette */}
-                <div className="absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-slate-950/70 via-slate-950/20 to-transparent pointer-events-none" />
-                <div className="absolute inset-x-0 bottom-0 h-64 sm:h-72 bg-gradient-to-t from-slate-950 via-slate-950/80 to-transparent pointer-events-none" />
-              </div>
-            );
-          })}
+          {/* Center Active Slide Card */}
+          <div className="relative flex-1 min-w-0 rounded-2xl sm:rounded-3xl overflow-hidden bg-parchment-50 border border-parchment-300/90 shadow-[0_20px_50px_-14px_rgba(22,27,46,0.16)] grid grid-cols-1 md:grid-cols-12 min-h-[420px] sm:min-h-[440px] lg:min-h-[460px]">
+            {/* Left Content Zone */}
+            <div className="md:col-span-5 relative z-20 p-6 sm:p-8 lg:p-10 flex flex-col justify-between gap-5 bg-parchment-50">
+              <div>
+                {/* Top Badge */}
+                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-saffron-50 text-saffron-800 border border-saffron-200/90 mb-4">
+                  <span className="w-1.5 h-1.5 rounded-full bg-saffron-500 animate-pulse" />
+                  <span>{isMarathi ? activeBanner.badgeMr : activeBanner.badgeEn}</span>
+                </div>
 
-          {/* Top Controls Overlay */}
-          <div className="absolute top-3 sm:top-5 left-3 sm:left-7 right-3 sm:right-7 flex items-center justify-between gap-2 z-20">
-            {/* Left: Modern Tech Badges */}
-            <div className="flex items-center gap-2">
-              <span className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-indigo-600 text-white shadow-md">
-                {isMarathi ? 'चंद्रपूर लँड पोर्टल' : 'Chandrapur Spatial'}
-              </span>
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold bg-slate-900/80 backdrop-blur-md text-cyan-300 border border-white/20 shadow-md">
-                <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-pulse" />
-                {isMarathi ? activeBanner.badgeMr : activeBanner.badgeEn}
-              </span>
-            </div>
-
-            {/* Right: Sleek Compact Frosted Controller */}
-            <div className="inline-flex items-center gap-1 bg-slate-900/80 backdrop-blur-md rounded-full border border-white/20 p-1 shadow-md text-white/90">
-              <button
-                type="button"
-                onClick={goToPrevSlide}
-                className="p-1 sm:p-1.5 rounded-full hover:bg-white/20 hover:text-white transition-colors cursor-pointer"
-                aria-label={isMarathi ? 'मागील (Previous slide)' : 'Previous slide'}
-                title={isMarathi ? 'मागील (Previous)' : 'Previous'}
-              >
-                <ChevronLeft className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-              </button>
-
-              <span className="px-2 text-[10px] sm:text-xs font-mono font-bold text-cyan-400 tracking-wider">
-                {isMarathi ? activeBanner.numeralMr : activeBanner.numeralEn}
-                <span className="text-white/40 font-normal mx-0.5">/</span>
-                {isMarathi
-                  ? String(CHANDRAPUR_BANNERS.length).replace(/\d/g, (d) => '०१२३४५६७८९'[d]).padStart(2, '०')
-                  : String(CHANDRAPUR_BANNERS.length).padStart(2, '0')}
-              </span>
-
-              <button
-                type="button"
-                onClick={goToNextSlide}
-                className="p-1 sm:p-1.5 rounded-full hover:bg-white/20 hover:text-white transition-colors cursor-pointer"
-                aria-label={isMarathi ? 'पुढील (Next slide)' : 'Next slide'}
-                title={isMarathi ? 'पुढील (Next)' : 'Next'}
-              >
-                <ChevronRight className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-              </button>
-
-              <div className="w-[1px] h-3.5 bg-white/20 mx-0.5" aria-hidden="true" />
-
-              <button
-                type="button"
-                onClick={() => setIsPaused((p) => !p)}
-                className="p-1 sm:p-1.5 rounded-full hover:bg-white/20 hover:text-white transition-colors cursor-pointer"
-                aria-label={isPaused ? (isMarathi ? 'सुरू करा (Play)' : 'Play') : (isMarathi ? 'थांबवा (Pause)' : 'Pause')}
-                title={isPaused ? (isMarathi ? 'सुरू करा (Play)' : 'Play') : (isMarathi ? 'थांबवा (Pause)' : 'Pause')}
-              >
-                {isPaused ? (
-                  <Play className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-cyan-400 fill-cyan-400" />
-                ) : (
-                  <Pause className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-white/90" />
-                )}
-              </button>
-            </div>
-          </div>
-
-          {/* Integrated Lower Showcase Dock */}
-          <div className="absolute inset-x-0 bottom-0 z-20 px-4 sm:px-7 lg:px-9 pb-3 sm:pb-4 space-y-3 sm:space-y-4">
-            {/* Title & Primary Action Row */}
-            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 sm:gap-6">
-              <div className="space-y-1 sm:space-y-1.5 max-w-3xl">
-                <h2 className="text-xl xs:text-2xl sm:text-3xl lg:text-4xl font-black text-white leading-tight tracking-tight drop-shadow-lg">
-                  {isMarathi ? activeBanner.titleMr : activeBanner.titleEn}
+                {/* DigiLocker-style 2-Line Headline */}
+                <h2 className="text-xl xs:text-2xl sm:text-[26px] lg:text-[28px] font-extrabold text-governance-900 leading-[1.22] tracking-tight">
+                  <span className="block">
+                    {isMarathi ? activeBanner.headlineTopMr : activeBanner.headlineTopEn}
+                  </span>
+                  <span className="block text-brand-600 mt-1">
+                    {isMarathi ? activeBanner.headlineAccentMr : activeBanner.headlineAccentEn}
+                  </span>
                 </h2>
-               
-                <p className="text-[11px] sm:text-xs text-slate-200/90 leading-relaxed max-w-2xl line-clamp-2 hidden sm:block drop-shadow-sm font-normal">
+
+                {/* Accent Underline Bar */}
+                <div className="w-11 h-1 rounded-full bg-saffron-500 mt-3.5 mb-3.5" aria-hidden="true" />
+
+                {/* Subtitle */}
+                <p className="text-xs sm:text-[13px] text-governance-600 font-medium leading-relaxed max-w-md">
                   {isMarathi ? activeBanner.descMr : activeBanner.descEn}
                 </p>
               </div>
 
-              {/* Action Button */}
-              <div className="shrink-0">
-                <Link
-                  href={activeBanner.primaryHref}
-                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-white bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 shadow-lg shadow-indigo-950/40 hover:shadow-indigo-500/30 transition-all active:scale-95 group/btn cursor-pointer"
-                >
-                  <span>{isMarathi ? activeBanner.primaryCtaMr : activeBanner.primaryCtaEn}</span>
-                  <ArrowRight className="w-3.5 h-3.5 sm:w-4 sm:h-4 group-hover/btn:translate-x-1 transition-transform" />
-                </Link>
-              </div>
-            </div>
-
-            {/* Seamless Landmark Progress Tabs */}
-            <div className="pt-1 border-t border-white/15">
-              {/* Desktop / Tablet Segments */}
-              <div
-                className="hidden sm:grid gap-2 sm:gap-3"
-                style={{ gridTemplateColumns: `repeat(${CHANDRAPUR_BANNERS.length}, minmax(0, 1fr))` }}
-              >
-                {CHANDRAPUR_BANNERS.map((banner, index) => {
-                  const isActive = index === currentSlide;
+              {/* 3-Column Feature Pillars (DigiLocker Style) */}
+              <div className="grid grid-cols-3 gap-3 sm:gap-4 pt-4 border-t border-parchment-200">
+                {activeBanner.pillars.map((pillar, idx) => {
+                  const PillarIcon = pillar.icon;
                   return (
-                    <button
-                      key={banner.id}
-                      type="button"
-                      onClick={() => goToSlide(index)}
-                      className="group/seg text-left transition-all cursor-pointer focus:outline-hidden py-1"
-                      aria-label={`${isMarathi ? 'स्लाइड' : 'Slide'} ${isMarathi ? banner.numeralMr : banner.numeralEn}: ${isMarathi ? banner.shortLabelMr : banner.shortLabelEn}`}
-                    >
-                      {/* Segment Progress Line */}
-                      <div className="w-full h-1 bg-white/20 rounded-full overflow-hidden mb-1.5">
-                        {isActive ? (
-                          <div
-                            key={`prog-desktop-${progressKey}`}
-                            className={`h-full bg-gradient-to-r from-cyan-400 to-indigo-500 rounded-full animate-hero-progress ${
-                              isPaused ? 'animate-hero-progress-paused' : ''
-                            }`}
-                          />
-                        ) : (
-                          <div className="h-full w-0 bg-transparent group-hover/seg:w-full group-hover/seg:bg-white/40 transition-all duration-300" />
-                        )}
+                    <div key={idx} className="flex flex-col items-start text-left">
+                      <div className="w-8 h-8 rounded-xl bg-brand-50 border border-brand-200/80 text-brand-600 flex items-center justify-center mb-2">
+                        <PillarIcon className="w-4 h-4" />
                       </div>
-
-                      {/* Title */}
-                      <div className="flex items-center gap-1 truncate">
-                        <span
-                          className={`text-[10px] font-mono font-bold ${
-                            isActive ? 'text-cyan-400' : 'text-slate-400'
-                          }`}
-                        >
-                          {isMarathi ? banner.numeralMr : banner.numeralEn}
-                        </span>
-                        <span
-                          className={`text-[11px] truncate ${
-                            isActive ? 'text-white font-bold drop-shadow-sm' : 'text-slate-300 group-hover/seg:text-white'
-                          }`}
-                        >
-                          {isMarathi ? banner.shortLabelMr : banner.shortLabelEn}
-                        </span>
-                      </div>
-                    </button>
+                      <span className="text-[11px] sm:text-xs font-bold text-governance-900 leading-tight">
+                        {isMarathi ? pillar.titleMr : pillar.titleEn}
+                      </span>
+                      <span className="text-[10px] sm:text-[11px] text-governance-500 leading-snug mt-0.5 line-clamp-2">
+                        {isMarathi ? pillar.subMr : pillar.subEn}
+                      </span>
+                    </div>
                   );
                 })}
               </div>
 
-              {/* Mobile Slim Progress Segments (<640px) */}
-              <div className="sm:hidden space-y-1.5 pt-0.5">
-                <div className="flex items-center justify-between text-[11px] font-semibold text-white">
-                  <span className="text-saffron-300 font-bold">{isMarathi ? activeBanner.shortLabelMr : activeBanner.shortLabelEn}</span>
-                  <span className="text-white/60 text-[10px]">
-                    {isMarathi ? activeBanner.numeralMr : activeBanner.numeralEn} / {isMarathi
-                      ? String(CHANDRAPUR_BANNERS.length).replace(/\d/g, (d) => '०१२३४५६७८९'[d]).padStart(2, '०')
-                      : String(CHANDRAPUR_BANNERS.length).padStart(2, '0')}
-                  </span>
-                </div>
-                <div
-                  className="grid gap-1.5"
-                  style={{ gridTemplateColumns: `repeat(${CHANDRAPUR_BANNERS.length}, minmax(0, 1fr))` }}
+              {/* CTA & Slide Dots Row */}
+              <div className="flex items-center justify-between gap-3 flex-wrap pt-1">
+                <Link
+                  href={activeBanner.primaryHref}
+                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold text-white bg-brand-600 hover:bg-brand-700 shadow-sm shadow-brand-700/20 transition-all active:scale-95 group/btn"
                 >
+                  <span>{isMarathi ? activeBanner.primaryCtaMr : activeBanner.primaryCtaEn}</span>
+                  <ArrowRight className="w-3.5 h-3.5 group-hover/btn:translate-x-0.5 transition-transform" />
+                </Link>
+
+                {/* Slide Indicator Dots */}
+                <div className="flex items-center gap-1.5" aria-label="Slide pagination">
                   {CHANDRAPUR_BANNERS.map((banner, index) => {
                     const isActive = index === currentSlide;
                     return (
@@ -415,31 +377,108 @@ export default function LandingHero({ onOpenAuth }) {
                         key={banner.id}
                         type="button"
                         onClick={() => goToSlide(index)}
-                        className="h-1.5 w-full bg-white/25 rounded-full overflow-hidden cursor-pointer"
-                        aria-label={`Slide ${isMarathi ? banner.numeralMr : banner.numeralEn}`}
-                      >
-                        {isActive ? (
-                          <div
-                            key={`prog-mob-${progressKey}`}
-                            className={`h-full bg-saffron-400 rounded-full animate-hero-progress ${
-                              isPaused ? 'animate-hero-progress-paused' : ''
-                            }`}
-                          />
-                        ) : (
-                          <div className="h-full w-0" />
-                        )}
-                      </button>
+                        aria-label={`${isMarathi ? 'स्लाइड' : 'Slide'} ${index + 1}`}
+                        className={`h-1.5 rounded-full transition-all duration-300 cursor-pointer ${
+                          isActive ? 'w-6 bg-brand-600' : 'w-1.5 bg-parchment-400 hover:bg-saffron-500'
+                        }`}
+                      />
                     );
                   })}
                 </div>
               </div>
             </div>
+
+            {/* Right Visual Zone — Full Crisp Visibility with Subtle Edge Blend */}
+            <div className="md:col-span-7 relative min-h-[240px] sm:min-h-[280px] md:min-h-full overflow-hidden bg-brand-950">
+              {CHANDRAPUR_BANNERS.map((banner, index) => {
+                const isActive = index === currentSlide;
+                return (
+                  <img
+                    key={banner.id}
+                    src={banner.image}
+                    alt={isMarathi ? banner.headlineTopMr : banner.headlineTopEn}
+                    className={`absolute inset-0 w-full h-full object-cover object-center transition-all duration-700 ease-out ${
+                      isActive ? 'opacity-100 scale-[1.02]' : 'opacity-0 scale-100 pointer-events-none'
+                    }`}
+                  />
+                );
+              })}
+
+              {/* Subtle Narrow Left-to-Right Blend so Full Image Remains Crisp & Visible */}
+              <div
+                className="hidden md:block absolute inset-y-0 left-0 w-12 lg:w-16 bg-gradient-to-r from-parchment-50 via-parchment-50/45 to-transparent z-10 pointer-events-none"
+                aria-hidden="true"
+              />
+              {/* Subtle Top-to-Bottom Blend (Mobile) */}
+              <div
+                className="md:hidden absolute inset-x-0 top-0 h-10 bg-gradient-to-b from-parchment-50/90 to-transparent z-10 pointer-events-none"
+                aria-hidden="true"
+              />
+
+              {/* Subtle Bottom Vignette for Floating Controls Contrast */}
+              <div
+                className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-governance-950/45 to-transparent z-10 pointer-events-none"
+                aria-hidden="true"
+              />
+
+              {/* Floating Bottom-Right Circular Controls (< || >) — DigiLocker Signature */}
+              <div className="absolute bottom-4 right-4 sm:bottom-5 sm:right-5 z-30 flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={goToPrevSlide}
+                  className="w-9 h-9 rounded-full bg-white/95 hover:bg-white text-governance-900 border border-parchment-300/80 shadow-md flex items-center justify-center transition-all hover:scale-105 active:scale-95 cursor-pointer"
+                  aria-label={isMarathi ? 'मागील (Previous slide)' : 'Previous slide'}
+                  title={isMarathi ? 'मागील (Previous)' : 'Previous'}
+                >
+                  <ChevronLeft className="w-4 h-4" />
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setIsPaused((p) => !p)}
+                  className="w-9 h-9 rounded-full bg-white/95 hover:bg-white text-brand-700 border border-parchment-300/80 shadow-md flex items-center justify-center transition-all hover:scale-105 active:scale-95 cursor-pointer"
+                  aria-label={isPaused ? (isMarathi ? 'सुरू करा (Play)' : 'Play') : (isMarathi ? 'थांबवा (Pause)' : 'Pause')}
+                  title={isPaused ? (isMarathi ? 'सुरू करा (Play)' : 'Play') : (isMarathi ? 'थांबवा (Pause)' : 'Pause')}
+                >
+                  {isPaused ? (
+                    <Play className="w-3.5 h-3.5 fill-brand-700 text-brand-700 ml-0.5" />
+                  ) : (
+                    <Pause className="w-3.5 h-3.5 text-brand-700" />
+                  )}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={goToNextSlide}
+                  className="w-9 h-9 rounded-full bg-white/95 hover:bg-white text-governance-900 border border-parchment-300/80 shadow-md flex items-center justify-center transition-all hover:scale-105 active:scale-95 cursor-pointer"
+                  aria-label={isMarathi ? 'पुढील (Next slide)' : 'Next slide'}
+                  title={isMarathi ? 'पुढील (Next)' : 'Next'}
+                >
+                  <ChevronRight className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
           </div>
+
+          {/* Right Peeking Next Slide (Desktop / Tablet) */}
+          <button
+            type="button"
+            onClick={goToNextSlide}
+            aria-label={isMarathi ? 'पुढील स्लाइड पहा' : 'View next slide'}
+            className="hidden lg:flex shrink-0 w-[6%] xl:w-[7%] min-w-[56px] max-w-[110px] rounded-2xl sm:rounded-3xl overflow-hidden bg-parchment-50 border border-parchment-300/80 shadow-md opacity-60 hover:opacity-85 transition-all duration-300 cursor-pointer relative text-left"
+          >
+            <img
+              src={nextBanner.image}
+              alt=""
+              className="absolute inset-0 w-full h-full object-cover object-center"
+            />
+            <div className="absolute inset-0 bg-gradient-to-r from-parchment-100/75 via-parchment-100/35 to-parchment-100/15" />
+          </button>
         </div>
       </div>
 
       {/* Solid Color Telemetry Metrics Dock */}
-      <div className="max-w-7xl 2xl:max-w-[1536px] mx-auto px-3 sm:px-6 lg:px-8 text-white">
+      <div className="w-full px-[clamp(1rem,4vw,4rem)] text-white">
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
           <div className="group relative flex flex-col justify-between overflow-hidden rounded-2xl p-4 text-left border border-brand-500/80 bg-brand-600 hover:bg-brand-700 shadow-md shadow-brand-700/20 hover:shadow-xl hover:shadow-brand-700/30 transition-all duration-200 ease-[cubic-bezier(0.25,1,0.5,1)] hover:-translate-y-1">
             <div className="absolute top-0 inset-x-0 h-px bg-saffron-300/40 pointer-events-none" />

@@ -98,33 +98,33 @@ export default function Navbar({
       {/* Civic Heritage Authority Ribbon: Deep Navy -> Saffron -> Tadoba Emerald */}
       <div className="h-[3px] w-full bg-gradient-to-r from-brand-700 via-saffron-500 to-emeraldGov-500 shadow-xs" />
 
-      <div className="w-full px-3 sm:px-5 lg:px-6">
-        <div className="flex justify-between h-13 sm:h-14 items-center gap-2 sm:gap-3">
+      <div className="w-full px-[clamp(0.75rem,2.5vw,2rem)] py-[clamp(0.35rem,0.7vw,0.6rem)]">
+        <div className="flex justify-between min-h-[clamp(2.75rem,4vw,3.5rem)] items-center gap-[clamp(0.5rem,1.2vw,1rem)]">
           {/* Left: Modern Brand & District Intelligence Title */}
-          <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+          <div className="flex items-center gap-[clamp(0.45rem,1vw,0.85rem)] min-w-0 flex-1">
             {!hideSidebarToggle && user && (
               <button
                 type="button"
                 onClick={onToggleMobileSidebar}
-                className="lg:hidden p-1.5 rounded-xl text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition cursor-pointer"
+                className="lg:hidden p-1.5 rounded-xl text-governance-600 hover:text-governance-900 hover:bg-parchment-200 transition cursor-pointer shrink-0"
                 aria-label="Toggle menu"
               >
                 <Menu className="w-5 h-5" />
               </button>
             )}
 
-            <Link href={user ? '/dashboard' : '/'} className="flex items-center gap-2.5 group min-w-0">
-              <ChandrapurDistrictLogo className="w-8 h-8 sm:w-9 sm:h-9" />
+            <Link href={user ? '/dashboard' : '/'} className="flex items-center gap-[clamp(0.5rem,1vw,0.75rem)] group min-w-0">
+              <ChandrapurDistrictLogo className="w-[clamp(2rem,2.6vw,2.35rem)] h-[clamp(2rem,2.6vw,2.35rem)] shrink-0" />
               <div className="min-w-0">
-                <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap">
-                  <span className="font-extrabold text-governance-900 text-xs sm:text-sm lg:text-base tracking-tight group-hover:text-brand-600 transition truncate max-w-[140px] xs:max-w-[200px] sm:max-w-none">
+                <div className="flex items-center gap-2 min-w-0">
+                  <span className="font-extrabold text-governance-900 text-[clamp(0.78rem,1.25vw,1rem)] tracking-tight group-hover:text-brand-600 transition truncate max-w-[44vw] sm:max-w-[38vw] lg:max-w-none">
                     {t('portal.title')}
                   </span>
                   <span className="hidden sm:inline-flex items-center gap-1 text-[10px] font-semibold bg-saffron-50 text-saffron-800 px-2.5 py-0.5 rounded-full border border-saffron-200/90 flex-shrink-0 shadow-2xs">
                     {t('portal.mlrcBadge')}
                   </span>
                 </div>
-                <p className="text-[11px] text-slate-500 font-medium hidden md:block truncate leading-tight">
+                <p className="text-[11px] text-governance-500 font-medium hidden md:block truncate leading-tight">
                   {t('portal.officialTagline')}
                 </p>
               </div>
@@ -132,7 +132,7 @@ export default function Navbar({
           </div>
 
           {/* Right: Modern Language Switcher, Public Portal Link & Officer Profile */}
-          <div className="flex items-center gap-2 sm:gap-2.5 flex-shrink-0">
+          <div className="flex items-center gap-[clamp(0.35rem,0.9vw,0.75rem)] flex-shrink-0">
             {/* Bilingual Switcher */}
             <div className="hidden sm:inline-flex items-center">
               <LanguageSwitcher variant="pill" />

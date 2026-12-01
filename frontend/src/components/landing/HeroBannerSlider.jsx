@@ -166,7 +166,7 @@ export default function HeroBannerSlider() {
       onMouseEnter={() => setIsPaused(true)}
       onMouseLeave={() => setIsPaused(false)}
     >
-      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
+      <div className="w-full px-[clamp(1rem,4vw,4rem)]">
         {/* Section Header */}
         <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-4 pb-2.5 gap-3">
           <div>

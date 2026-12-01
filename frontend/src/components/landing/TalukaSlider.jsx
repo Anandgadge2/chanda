@@ -323,7 +323,7 @@ export default function TalukaSlider() {
 
   return (
     <section id="talukas" className="py-6 sm:py-8 bg-slate-50 border-y border-slate-200 overflow-hidden">
-      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
+      <div className="w-full px-[clamp(1rem,4vw,4rem)]">
         {/* Section Header */}
         <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-3.5 sm:mb-5 gap-3">
           <div>
