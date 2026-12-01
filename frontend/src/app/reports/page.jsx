@@ -3089,10 +3089,10 @@ export default function ReportsPage() {
           ref={tableSectionRef}
           id="records-table-section"
           className={clsx(
-            'bg-white border shadow-xs overflow-hidden scroll-mt-24 transition-all duration-300',
+            'bg-white border shadow-xs scroll-mt-24 transition-all duration-300',
             isTableFullscreen
-              ? 'fixed inset-0 z-50 rounded-none flex flex-col border-slate-300'
-              : 'rounded-xl relative',
+              ? 'fixed inset-0 z-50 rounded-none flex flex-col border-slate-300 overflow-y-auto'
+              : 'rounded-xl relative overflow-hidden',
             !isTableFullscreen && (tableHighlight
               ? selectedKpiFilter === 'violations'
                 ? 'border-rose-500 ring-4 ring-rose-400/40 shadow-lg'
@@ -4437,9 +4437,9 @@ export default function ReportsPage() {
               /* =========================================================
                   17 CATEGORY DETAILED PARCELS TABLE (NO CHARTS/GRAPHICS)
               ========================================================= */
-              <div>
+              <div className={isTableFullscreen ? 'flex-1 flex flex-col min-h-0' : ''}>
                 {/* Distinct Royal Indigo Header Bar for Detailed 7/12 Register */}
-                <div className="p-3 sm:px-4 bg-gradient-to-r from-indigo-700 via-indigo-600 to-blue-600 text-white border-b border-indigo-700 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div className="p-3 sm:px-4 bg-gradient-to-r from-indigo-700 via-indigo-600 to-blue-600 text-white border-b border-indigo-700 flex flex-col sm:flex-row sm:items-center justify-between gap-2 shrink-0">
                   <div className="flex items-center gap-2.5 min-w-0">
                     <div className="w-8 h-8 rounded-xl bg-white/15 text-white flex items-center justify-center shrink-0 border border-white/25">
                       <FileSpreadsheet className="w-4 h-4 text-white" />
@@ -4466,7 +4466,7 @@ export default function ReportsPage() {
                   renderEmptyState()
                 ) : (
                   <div className={clsx(
-                    'overflow-x-auto border-b border-slate-200 bg-white relative',
+                    'overflow-auto border-b border-slate-200 bg-white relative',
                     isTableFullscreen ? 'flex-1 min-h-0' : 'max-h-[calc(100vh-220px)] min-h-[380px]'
                   )} style={{ WebkitOverflowScrolling: 'touch' }}>
                     {(() => {
@@ -4818,7 +4818,7 @@ export default function ReportsPage() {
                   <>
                     {renderActiveCellBar('timeline')}
                     <div className={clsx(
-                      'overflow-x-auto border-b border-slate-300 bg-white',
+                      'overflow-auto border-b border-slate-300 bg-white',
                       isTableFullscreen ? 'flex-1 min-h-0' : 'max-h-[calc(100vh-220px)] min-h-[380px]'
                     )}>
                 <table className="w-full text-left border-collapse table-devanagari text-xs whitespace-nowrap">
