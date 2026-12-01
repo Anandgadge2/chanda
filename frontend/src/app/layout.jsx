@@ -37,11 +37,11 @@ export default function RootLayout({ children }) {
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link
-          href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;500;600;700;800&family=Poppins:wght@300;400;500;600;700&display=swap"
+          href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@300;400;500;600;700&family=Noto+Sans+Devanagari:wght@300;400;500;600;700&display=swap"
           rel="stylesheet"
         />
       </head>
-      <body className="bg-parchment-100 text-governance-900 antialiased min-h-screen flex flex-col notranslate font-sans">
+      <body className="bg-parchment-100 text-governance-900 antialiased font-normal min-h-screen flex flex-col notranslate font-sans">
         <ErrorBoundary>
           <LanguageProvider>
             <AuthProvider>

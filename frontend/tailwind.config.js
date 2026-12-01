@@ -84,8 +84,8 @@ module.exports = {
         }
       },
       fontFamily: {
-        sans: ['var(--font-poppins)', 'var(--font-noto-devanagari)', 'system-ui', '-apple-system', 'sans-serif'],
-        heading: ['var(--font-poppins)', 'var(--font-noto-devanagari)', 'system-ui', '-apple-system', 'sans-serif'],
+        sans: ['var(--font-noto-sans)', 'var(--font-noto-devanagari)', 'system-ui', '-apple-system', 'sans-serif'],
+        heading: ['var(--font-noto-sans)', 'var(--font-noto-devanagari)', 'system-ui', '-apple-system', 'sans-serif'],
       },
     },
   },
