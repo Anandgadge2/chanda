@@ -212,9 +212,9 @@ export default function DashboardPage() {
           </div>
         </div>
 
-        {/* Integrated Actions & Filter */}
-        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0 relative z-30 w-full md:w-auto flex-wrap sm:flex-nowrap">
-          <div className="flex-1 min-w-0 sm:w-[185px] sm:flex-initial">
+        {/* Integrated Actions & Filter — Full-width filter on mobile, inline on sm+ */}
+        <div className="flex flex-col sm:flex-row sm:items-center gap-2 shrink-0 relative z-30 w-full md:w-auto">
+          <div className="w-full sm:w-[195px] shrink-0">
             <SearchableSelect
               options={talukaSelectOptions}
               value={draftTaluka}
@@ -231,57 +231,59 @@ export default function DashboardPage() {
             />
           </div>
 
-          {/* Apply Button */}
-          <button
-            type="button"
-            onClick={handleApplyFilters}
-            className={clsx(
-              'h-9 px-3 rounded-xl font-bold text-xs flex items-center justify-center gap-1.5 transition-all active:scale-95 shrink-0 shadow-xs cursor-pointer select-none',
-              isFilterPending
-                ? 'bg-saffron-600 hover:bg-saffron-700 text-white ring-2 ring-saffron-400/60 ring-offset-1 shadow-saffron-700/20'
-                : 'bg-brand-700 hover:bg-brand-800 text-white'
-            )}
-            title={isMarathi ? 'फिल्टर लागू करा' : 'Apply Filter'}
-          >
-            <Filter className="w-3.5 h-3.5 shrink-0" />
-            <span>{isMarathi ? 'लागू करा' : 'Apply'}</span>
-            {isFilterPending && (
-              <span className="w-1.5 h-1.5 rounded-full bg-saffron-200 animate-pulse shrink-0" />
-            )}
-          </button>
+          <div className="flex items-center gap-1.5 sm:gap-2 w-full sm:w-auto">
+            {/* Apply Button */}
+            <button
+              type="button"
+              onClick={handleApplyFilters}
+              className={clsx(
+                'h-9 px-3 rounded-xl font-bold text-xs flex-1 sm:flex-initial flex items-center justify-center gap-1.5 transition-all active:scale-95 shrink-0 shadow-xs cursor-pointer select-none',
+                isFilterPending
+                  ? 'bg-saffron-600 hover:bg-saffron-700 text-white ring-2 ring-saffron-400/60 ring-offset-1 shadow-saffron-700/20'
+                  : 'bg-brand-700 hover:bg-brand-800 text-white'
+              )}
+              title={isMarathi ? 'फिल्टर लागू करा' : 'Apply Filter'}
+            >
+              <Filter className="w-3.5 h-3.5 shrink-0" />
+              <span>{isMarathi ? 'लागू करा' : 'Apply'}</span>
+              {isFilterPending && (
+                <span className="w-1.5 h-1.5 rounded-full bg-saffron-200 animate-pulse shrink-0" />
+              )}
+            </button>
 
-          {/* Reset Button */}
-          <button
-            type="button"
-            onClick={handleResetFilters}
-            className="h-9 px-3 text-governance-700 hover:text-rose-700 bg-parchment-200/80 hover:bg-rose-50 rounded-xl border border-parchment-300 hover:border-rose-300 transition-all active:scale-95 shrink-0 cursor-pointer flex items-center justify-center gap-1 text-xs font-bold shadow-2xs"
-            title={isMarathi ? 'सर्व फिल्टर्स रीसेट करा' : 'Reset all filters'}
-            aria-label={isMarathi ? 'सर्व फिल्टर्स रीसेट करा' : 'Reset all filters'}
-          >
-            <RotateCcw className="w-3.5 h-3.5 text-rose-600 shrink-0" />
-            <span>{isMarathi ? 'रीसेट' : 'Reset'}</span>
-          </button>
+            {/* Reset Button */}
+            <button
+              type="button"
+              onClick={handleResetFilters}
+              className="h-9 px-3 text-governance-700 hover:text-rose-700 bg-parchment-200/80 hover:bg-rose-50 rounded-xl border border-parchment-300 hover:border-rose-300 transition-all active:scale-95 shrink-0 cursor-pointer flex items-center justify-center gap-1 text-xs font-bold shadow-2xs"
+              title={isMarathi ? 'सर्व फिल्टर्स रीसेट करा' : 'Reset all filters'}
+              aria-label={isMarathi ? 'सर्व फिल्टर्स रीसेट करा' : 'Reset all filters'}
+            >
+              <RotateCcw className="w-3.5 h-3.5 text-rose-600 shrink-0" />
+              <span>{isMarathi ? 'रीसेट' : 'Reset'}</span>
+            </button>
 
-          <button
-            onClick={() => loadData(taluka, true)}
-            disabled={loading}
-            className="h-9 px-2.5 rounded-xl bg-parchment-50 hover:bg-brand-50 text-governance-800 hover:text-brand-700 border border-parchment-300 text-xs font-bold transition-all active:scale-95 shadow-2xs cursor-pointer flex items-center gap-1.5 shrink-0"
-            title={isMarathi ? 'माहिती रिफ्रेश करा' : 'Refresh Data'}
-            aria-label={isMarathi ? 'माहिती रिफ्रेश करा' : 'Refresh Data'}
-          >
-            <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-brand-600' : 'text-governance-700'}`} />
-            <span className="hidden sm:inline">{isMarathi ? 'रिफ्रेश' : 'Refresh'}</span>
-          </button>
+            <button
+              onClick={() => loadData(taluka, true)}
+              disabled={loading}
+              className="h-9 px-2.5 rounded-xl bg-parchment-50 hover:bg-brand-50 text-governance-800 hover:text-brand-700 border border-parchment-300 text-xs font-bold transition-all active:scale-95 shadow-2xs cursor-pointer flex items-center justify-center gap-1.5 shrink-0"
+              title={isMarathi ? 'माहिती रिफ्रेश करा' : 'Refresh Data'}
+              aria-label={isMarathi ? 'माहिती रिफ्रेश करा' : 'Refresh Data'}
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-brand-600' : 'text-governance-700'}`} />
+              <span className="hidden sm:inline">{isMarathi ? 'रिफ्रेश' : 'Refresh'}</span>
+            </button>
 
-          <Link
-            href="/bulk-upload"
-            className="px-3.5 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-semibold text-xs shadow-sm shadow-brand-600/25 transition-all active:scale-95 flex items-center gap-1.5 shrink-0 border border-brand-500"
-            title={isMarathi ? 'गाव डेटा अपलोड' : 'Upload Village Data'}
-          >
-            <UploadCloud className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">{isMarathi ? 'गाव डेटा अपलोड' : 'Upload Village Data'}</span>
-            <span className="sm:hidden">{isMarathi ? 'अपलोड' : 'Upload'}</span>
-          </Link>
+            <Link
+              href="/bulk-upload"
+              className="h-9 px-3.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-semibold text-xs shadow-sm shadow-brand-600/25 transition-all active:scale-95 flex items-center justify-center gap-1.5 shrink-0 border border-brand-500"
+              title={isMarathi ? 'गाव डेटा अपलोड' : 'Upload Village Data'}
+            >
+              <UploadCloud className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">{isMarathi ? 'गाव डेटा अपलोड' : 'Upload Village Data'}</span>
+              <span className="sm:hidden">{isMarathi ? 'अपलोड' : 'Upload'}</span>
+            </Link>
+          </div>
         </div>
       </div>
 
