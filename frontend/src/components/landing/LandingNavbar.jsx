@@ -75,7 +75,7 @@ export default function LandingNavbar({ onOpenAuth }) {
                   {t('portal.title')}
                 </h1>
               </div>
-              <p className="text-[10.5px] text-governance-500 font-medium leading-tight hidden md:block truncate">
+              <p className="text-xs sm:text-sm text-governance-600 font-medium leading-snug hidden md:block truncate">
                 {t('portal.subTitle')}
               </p>
             </div>

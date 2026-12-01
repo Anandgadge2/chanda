@@ -333,7 +333,7 @@ export default function LandingHero({ onOpenAuth }) {
                 <div className="w-11 h-1 rounded-full bg-saffron-500 mt-3.5 mb-3.5" aria-hidden="true" />
 
                 {/* Subtitle */}
-                <p className="text-xs sm:text-[13px] text-governance-600 font-medium leading-relaxed max-w-md">
+                <p className="text-sm text-governance-700 font-normal leading-relaxed max-w-md">
                   {isMarathi ? activeBanner.descMr : activeBanner.descEn}
                 </p>
               </div>
@@ -347,10 +347,10 @@ export default function LandingHero({ onOpenAuth }) {
                       <div className="w-8 h-8 rounded-xl bg-brand-50 border border-brand-200/80 text-brand-600 flex items-center justify-center mb-2">
                         <PillarIcon className="w-4 h-4" />
                       </div>
-                      <span className="text-[11px] sm:text-xs font-bold text-governance-900 leading-tight">
+                      <span className="text-xs sm:text-sm font-semibold text-governance-900 leading-tight">
                         {isMarathi ? pillar.titleMr : pillar.titleEn}
                       </span>
-                      <span className="text-[10px] sm:text-[11px] text-governance-500 leading-snug mt-0.5 line-clamp-2">
+                      <span className="text-xs text-governance-600 leading-snug mt-0.5 line-clamp-2">
                         {isMarathi ? pillar.subMr : pillar.subEn}
                       </span>
                     </div>

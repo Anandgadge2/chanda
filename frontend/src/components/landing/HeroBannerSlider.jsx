@@ -232,12 +232,12 @@ export default function HeroBannerSlider() {
             </div>
 
             {/* Slide Description */}
-            <p className="text-xs text-slate-600 leading-relaxed font-normal">{isMarathi ? slide.desc : slide.descEn}</p>
+            <p className="text-sm text-governance-700 leading-relaxed font-normal">{isMarathi ? slide.desc : slide.descEn}</p>
 
             {/* Key Bullet Points */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
               {(isMarathi ? slide.points : (slide.pointsEn || slide.points)).map((pt, idx) => (
-                <div key={idx} className="flex items-start gap-1.5 text-xs text-slate-800 font-medium">
+                <div key={idx} className="flex items-start gap-1.5 text-xs sm:text-sm text-governance-800 font-medium">
                   <CheckCircle2 className={`w-3.5 h-3.5 mt-0.5 flex-shrink-0 ${slide.iconColor}`} aria-hidden="true" />
                   <span>{pt}</span>
                 </div>

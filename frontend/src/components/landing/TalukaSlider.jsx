@@ -334,7 +334,7 @@ export default function TalukaSlider() {
             <h2 className="text-base sm:text-xl font-black text-slate-900 mt-1">
               {isMarathi ? 'चंद्रपूर जिल्ह्यातील १५ तालुके व महसूल मंडळे' : '15 Talukas & Revenue Circles of Chandrapur'}
             </h2>
-            <p className="text-[11px] sm:text-xs text-slate-600 mt-0.5 max-w-2xl leading-relaxed">
+            <p className="text-sm text-governance-600 mt-1 max-w-2xl leading-relaxed">
               {isMarathi
                 ? 'जिल्ह्यातील सर्व १५ तालुक्यांतील गावनिहाय चालू ७/१२ अभिलेख, १९५० मूळ शीर्षक तपासणी व शर्तभंग खटले.'
                 : 'Taluka-level active 7/12 land records, 1950 baseline provenance audit and breach proceedings.'}

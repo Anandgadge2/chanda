@@ -103,7 +103,7 @@ export default function ProvenanceShowcase() {
               ? 'ऐतिहासिक हक्कनोंदी व विद्यमान ७/१२ मधील तफावत शोध'
               : 'Historical Provenance & Active 7/12 Discrepancy Detection'}
           </h2>
-          <p className="text-[11px] sm:text-xs text-slate-500 leading-relaxed max-w-xl mx-auto">
+          <p className="text-sm text-governance-600 leading-relaxed max-w-2xl mx-auto">
             {isMarathi
               ? 'स्वातंत्र्य काळातील मूळ अभिलेख (Baseline 1950) व आजच्या चालू ७/१२ मधील सर्व फेरफारांची संगणकीय पडताळणी.'
               : 'Algorithmic linkage verifying 1950 post-independence sanads against active 7/12 mutations.'}

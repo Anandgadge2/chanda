@@ -202,11 +202,11 @@ export default function DashboardPage() {
               <h1 className="text-sm sm:text-base font-extrabold text-governance-900 tracking-tight leading-tight truncate">
                 {isMarathi ? "जमीन अभिलेख व्यवस्थापन व महसूल चौकशी प्रणाली" : "Land Governance & Revenue Inquiries Command Center"}
               </h1>
-              <span className="hidden lg:inline text-[11px] text-governance-500 font-medium">
+              <span className="hidden lg:inline text-sm text-governance-600 font-medium">
                 {isMarathi ? "• चंद्रपूर जिल्हा • १५ तालुके संनियंत्रण" : "• Chandrapur District • 15 Talukas Monitoring"}
               </span>
             </div>
-            <p className="text-[11px] text-governance-500 lg:hidden truncate font-medium">
+            <p className="text-xs sm:text-sm text-governance-600 lg:hidden truncate font-medium">
               {isMarathi ? "चंद्रपूर जिल्हा • MLRC १९६६ अंतर्गत १५ तालुक्यांचे संनियंत्रण" : "Chandrapur District • 15 Talukas under MLRC 1966"}
             </p>
           </div>

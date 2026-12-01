@@ -124,7 +124,7 @@ export default function Navbar({
                     {t('portal.mlrcBadge')}
                   </span>
                 </div>
-                <p className="text-[11px] text-governance-500 font-medium hidden md:block truncate leading-tight">
+                <p className="text-xs sm:text-sm text-governance-600 font-medium hidden md:block truncate leading-snug">
                   {t('portal.officialTagline')}
                 </p>
               </div>
