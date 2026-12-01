@@ -70,7 +70,7 @@ export default function PortalLayout({ children }) {
   // Public Landing / Legal Pages (No internal layout)
   if (isStandalone) {
     return (
-      <div className="min-h-screen flex flex-col text-slate-900 selection:bg-indigo-500 selection:text-white">
+      <div className="min-h-screen flex flex-col text-governance-900 selection:bg-saffron-500 selection:text-white">
         <main id="main-content" className="flex-1 flex flex-col">
           {children}
         </main>
@@ -83,10 +83,10 @@ export default function PortalLayout({ children }) {
   // Loading Session Check State
   if (loading && !isGlossary) {
     return (
-      <div className="min-h-screen flex flex-col text-slate-900 font-sans">
-        <div className="flex-1 flex flex-col items-center justify-center">
-          <div className="w-10 h-10 rounded-full border-[3px] border-indigo-200 border-t-indigo-600 animate-spin mb-3 shadow-xs" />
-          <p className="text-xs font-semibold text-slate-600">{t('common.sessionCheck')}</p>
+      <div className="min-h-screen flex flex-col text-governance-900 font-sans">
+        <div className="flex-1 flex flex-col items-center justify-center p-6">
+          <div className="w-10 h-10 rounded-full border-[3px] border-brand-200 border-t-brand-600 animate-spin mb-3 shadow-xs" />
+          <p className="text-xs font-semibold text-governance-600">{t('common.sessionCheck')}</p>
         </div>
       </div>
     );
@@ -135,13 +135,13 @@ export default function PortalLayout({ children }) {
 
   // Authenticated Officer Layout: Full Workspace with Floating Dock Sidebar
   return (
-    <div className="min-h-screen flex flex-col text-slate-900 font-sans w-full max-w-full overflow-x-hidden lg:overflow-x-visible">
+    <div className="min-h-screen flex flex-col text-governance-900 font-sans w-full max-w-full overflow-x-hidden lg:overflow-x-visible">
       <Navbar
         sidebarCollapsed={sidebarCollapsed}
         onToggleSidebar={handleToggleSidebar}
         onToggleMobileSidebar={() => setMobileSidebarOpen((prev) => !prev)}
       />
-      <div className="w-full max-w-full px-2.5 sm:px-5 lg:px-6 flex-1 py-2.5 sm:py-4 flex items-start gap-3 sm:gap-4 min-w-0 overflow-x-hidden lg:overflow-x-visible">
+      <div className="w-full max-w-full px-3 sm:px-5 lg:px-7 flex-1 py-4 sm:py-5 flex items-start gap-4 lg:gap-5 min-w-0 overflow-x-hidden lg:overflow-x-visible">
         <Sidebar
           collapsed={sidebarCollapsed}
           mobileOpen={mobileSidebarOpen}
@@ -149,7 +149,7 @@ export default function PortalLayout({ children }) {
           onOpenMobile={() => setMobileSidebarOpen(true)}
           onToggleCollapse={handleToggleSidebar}
         />
-        <main id="main-content" className="flex-1 min-w-0 w-full max-w-full overflow-x-hidden relative pb-20 lg:pb-4 pb-safe">
+        <main id="main-content" className="flex-1 min-w-0 w-full max-w-full overflow-x-hidden relative pb-24 lg:pb-8 pb-safe">
           <RouteGuard anyPermissions={ROUTE_ANY_PERMISSIONS[normalizedPathname] || []}>{children}</RouteGuard>
         </main>
       </div>

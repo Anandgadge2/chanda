@@ -187,26 +187,26 @@ export default function DashboardPage() {
   const conversionsUrl = `/parcels?tenureClass=BHOGVATDAR_CLASS_1${taluka ? `&taluka=${encodeURIComponent(taluka)}` : ''}`;
 
   return (
-    <div className="space-y-2.5 sm:space-y-3 w-full max-w-full min-w-0">
+    <div className="space-y-4 sm:space-y-5 w-full max-w-full min-w-0">
       {/* Modern Executive Command Header - Pro Compact */}
-      <div className="bg-white/90 backdrop-blur-xl text-slate-900 rounded-2xl px-4 py-3 shadow-[0_4px_20px_-4px_rgba(15,23,42,0.04)] border border-slate-200/80 relative z-30 flex flex-col md:flex-row justify-between sm:items-center gap-3">
+      <div className="bg-parchment-50/95 backdrop-blur-xl text-governance-900 rounded-2xl px-4 sm:px-5 py-3.5 shadow-[0_4px_20px_-4px_rgba(22,27,46,0.05)] border border-parchment-300/85 relative z-30 flex flex-col md:flex-row justify-between sm:items-center gap-3.5">
         <div className="flex items-center gap-2.5 relative z-10 min-w-0">
-          <div className="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-xs">
+          <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-brand-600 to-brand-800 text-white flex items-center justify-center shrink-0 shadow-xs ring-1 ring-saffron-400/40">
             <Landmark className="w-4 h-4" />
           </div>
           <div className="min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
-              <span className="text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200/80 px-2.5 py-0.5 rounded-full shadow-2xs">
+              <span className="text-[10px] font-bold bg-saffron-50 text-saffron-800 border border-saffron-200/90 px-2.5 py-0.5 rounded-full shadow-2xs">
                 {isMarathi ? "महसूल २०२६" : "Revenue 2026"}
               </span>
-              <h1 className="text-sm sm:text-base font-extrabold text-slate-900 tracking-tight leading-tight truncate">
+              <h1 className="text-sm sm:text-base font-extrabold text-governance-900 tracking-tight leading-tight truncate">
                 {isMarathi ? "जमीन अभिलेख व्यवस्थापन व महसूल चौकशी प्रणाली" : "Land Governance & Revenue Inquiries Command Center"}
               </h1>
-              <span className="hidden lg:inline text-[11px] text-slate-500 font-medium">
+              <span className="hidden lg:inline text-[11px] text-governance-500 font-medium">
                 {isMarathi ? "• चंद्रपूर जिल्हा • १५ तालुके संनियंत्रण" : "• Chandrapur District • 15 Talukas Monitoring"}
               </span>
             </div>
-            <p className="text-[11px] text-slate-500 lg:hidden truncate font-medium">
+            <p className="text-[11px] text-governance-500 lg:hidden truncate font-medium">
               {isMarathi ? "चंद्रपूर जिल्हा • MLRC १९६६ अंतर्गत १५ तालुक्यांचे संनियंत्रण" : "Chandrapur District • 15 Talukas under MLRC 1966"}
             </p>
           </div>
@@ -238,15 +238,15 @@ export default function DashboardPage() {
             className={clsx(
               'h-9 px-3 rounded-xl font-bold text-xs flex items-center justify-center gap-1.5 transition-all active:scale-95 shrink-0 shadow-xs cursor-pointer select-none',
               isFilterPending
-                ? 'bg-blue-600 hover:bg-blue-700 text-white ring-2 ring-blue-400/60 ring-offset-1 shadow-blue-700/20'
-                : 'bg-[#242b6b] hover:bg-[#1a2053] text-white'
+                ? 'bg-saffron-600 hover:bg-saffron-700 text-white ring-2 ring-saffron-400/60 ring-offset-1 shadow-saffron-700/20'
+                : 'bg-brand-700 hover:bg-brand-800 text-white'
             )}
             title={isMarathi ? 'फिल्टर लागू करा' : 'Apply Filter'}
           >
             <Filter className="w-3.5 h-3.5 shrink-0" />
             <span>{isMarathi ? 'लागू करा' : 'Apply'}</span>
             {isFilterPending && (
-              <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-pulse shrink-0" />
+              <span className="w-1.5 h-1.5 rounded-full bg-saffron-200 animate-pulse shrink-0" />
             )}
           </button>
 
@@ -254,7 +254,7 @@ export default function DashboardPage() {
           <button
             type="button"
             onClick={handleResetFilters}
-            className="h-9 px-3 text-slate-700 hover:text-rose-700 bg-slate-100 hover:bg-rose-50 rounded-xl border border-slate-300 hover:border-rose-300 transition-all active:scale-95 shrink-0 cursor-pointer flex items-center justify-center gap-1 text-xs font-bold shadow-2xs"
+            className="h-9 px-3 text-governance-700 hover:text-rose-700 bg-parchment-200/80 hover:bg-rose-50 rounded-xl border border-parchment-300 hover:border-rose-300 transition-all active:scale-95 shrink-0 cursor-pointer flex items-center justify-center gap-1 text-xs font-bold shadow-2xs"
             title={isMarathi ? 'सर्व फिल्टर्स रीसेट करा' : 'Reset all filters'}
             aria-label={isMarathi ? 'सर्व फिल्टर्स रीसेट करा' : 'Reset all filters'}
           >
@@ -265,17 +265,17 @@ export default function DashboardPage() {
           <button
             onClick={() => loadData(taluka, true)}
             disabled={loading}
-            className="h-9 px-2.5 rounded-xl bg-white hover:bg-blue-50 text-slate-800 hover:text-indigo-600 border border-slate-300 text-xs font-bold transition-all active:scale-95 shadow-2xs cursor-pointer flex items-center gap-1.5 shrink-0"
+            className="h-9 px-2.5 rounded-xl bg-parchment-50 hover:bg-brand-50 text-governance-800 hover:text-brand-700 border border-parchment-300 text-xs font-bold transition-all active:scale-95 shadow-2xs cursor-pointer flex items-center gap-1.5 shrink-0"
             title={isMarathi ? 'माहिती रिफ्रेश करा' : 'Refresh Data'}
             aria-label={isMarathi ? 'माहिती रिफ्रेश करा' : 'Refresh Data'}
           >
-            <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-blue-600' : 'text-slate-700'}`} />
+            <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-brand-600' : 'text-governance-700'}`} />
             <span className="hidden sm:inline">{isMarathi ? 'रिफ्रेश' : 'Refresh'}</span>
           </button>
 
           <Link
             href="/bulk-upload"
-            className="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-xs shadow-sm shadow-indigo-600/25 transition-all active:scale-95 flex items-center gap-1.5 shrink-0 border border-indigo-500"
+            className="px-3.5 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-semibold text-xs shadow-sm shadow-brand-600/25 transition-all active:scale-95 flex items-center gap-1.5 shrink-0 border border-brand-500"
             title={isMarathi ? 'गाव डेटा अपलोड' : 'Upload Village Data'}
           >
             <UploadCloud className="w-3.5 h-3.5" />
@@ -286,7 +286,7 @@ export default function DashboardPage() {
       </div>
 
       {/* Interactive Analytical Metric Cards (Click to Filter in-place or Jump to Register) */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-2.5 w-full max-w-full min-w-0">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 w-full max-w-full min-w-0">
         <MetricCard
           variant="blue"
           titleMr="नोंदणीकृत भूखंड"
@@ -448,11 +448,11 @@ export default function DashboardPage() {
 
       {/* 1. PARCELS VIEW: Land Classification & Historical Provenance */}
       {activeKpi === 'parcels' && (
-        <div className="space-y-2.5 sm:space-y-3">
+        <div className="space-y-4 sm:space-y-5">
           {/* Quick Tenure Filter Shortcuts */}
-          <div className="bg-white border border-slate-200/90 rounded-2xl p-3 shadow-2xs flex items-center gap-2 overflow-x-auto text-xs">
-            <span className="font-bold text-slate-700 whitespace-nowrap text-[11px] flex items-center gap-1">
-              <Layers className="w-3.5 h-3.5 text-blue-600" />
+          <div className="bg-parchment-50 border border-parchment-300/90 rounded-2xl p-3.5 sm:px-4 shadow-2xs flex items-center gap-2.5 overflow-x-auto text-xs">
+            <span className="font-bold text-governance-700 whitespace-nowrap text-[11px] flex items-center gap-1.5">
+              <Layers className="w-3.5 h-3.5 text-brand-600" />
               {isMarathi ? 'थेट वर्गवारी फिल्टर:' : 'Direct Tenure Filter:'}
             </span>
             <Link
@@ -493,7 +493,7 @@ export default function DashboardPage() {
             </Link>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-2.5 sm:gap-3">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5 sm:gap-4">
             <LandTypeDonutChart data={analytics.tenureDistribution} />
             <HistoricalProvenanceTrendChart data={analytics.historicalTimeline} />
           </div>
@@ -502,11 +502,11 @@ export default function DashboardPage() {
 
       {/* 2. VIOLATIONS VIEW: Enforcement & Disposal Donut + Violation Shortcuts + Statutory Guidance */}
       {activeKpi === 'violations' && (
-        <div className="space-y-2.5 sm:space-y-3">
+        <div className="space-y-4 sm:space-y-5">
           {/* Quick Violation Type Shortcuts */}
-          <div className="bg-white border border-slate-200/90 rounded-2xl p-3 shadow-2xs flex items-center gap-2 overflow-x-auto text-xs">
-            <span className="font-bold text-slate-700 whitespace-nowrap text-[11px] flex items-center gap-1">
-              <AlertTriangle className="w-3.5 h-3.5 text-indigo-600" />
+          <div className="bg-parchment-50 border border-parchment-300/90 rounded-2xl p-3.5 sm:px-4 shadow-2xs flex items-center gap-2.5 overflow-x-auto text-xs">
+            <span className="font-bold text-governance-700 whitespace-nowrap text-[11px] flex items-center gap-1.5">
+              <AlertTriangle className="w-3.5 h-3.5 text-saffron-600" />
               {isMarathi ? 'उल्लंघन प्रकार फिल्टर:' : 'Violation Filter:'}
             </span>
             <Link
@@ -541,7 +541,7 @@ export default function DashboardPage() {
             </Link>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-2.5 sm:gap-3">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5 sm:gap-4">
             <EnforcementDisposalDonut
               violations={analytics.violationsByType}
               statuses={analytics.statusDistribution}
@@ -550,7 +550,7 @@ export default function DashboardPage() {
             />
 
             {/* Statutory Overview Card */}
-            <div className="bg-white border border-slate-200/90 rounded-2xl p-4 sm:p-5 shadow-xs flex flex-col justify-between">
+            <div className="bg-parchment-50 border border-parchment-300/90 rounded-2xl p-4 sm:p-5 shadow-xs flex flex-col justify-between">
               <div>
                 <div className="flex items-center gap-2 pb-3 border-b border-slate-100">
                   <span className="w-8 h-8 rounded-xl bg-cyan-50/70 border border-cyan-200/80 text-cyan-700 flex items-center justify-center font-black">
@@ -618,24 +618,24 @@ export default function DashboardPage() {
           />
 
           {/* 15 Talukas Quick Access Grid */}
-          <div className="bg-white border border-slate-200/90 rounded-2xl p-4 shadow-xs">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100 mb-3">
+          <div className="bg-parchment-50 border border-parchment-300/90 rounded-2xl p-4 sm:p-5 shadow-xs">
+            <div className="flex items-center justify-between pb-3.5 border-b border-parchment-200 mb-3.5">
               <div className="flex items-center gap-2">
-                <MapPin className="w-4 h-4 text-indigo-600" />
-                <h3 className="text-xs sm:text-sm font-bold text-slate-900">
+                <MapPin className="w-4 h-4 text-brand-600" />
+                <h3 className="text-xs sm:text-sm font-bold text-governance-900">
                   {isMarathi ? 'चंद्रपूर जिल्ह्यातील १५ तालुके व महसूल गावे' : '15 Talukas & Revenue Villages of Chandrapur'}
                 </h3>
               </div>
               <Link
                 href={villagesReportUrl}
-                className="text-xs font-bold text-indigo-700 hover:text-indigo-900 flex items-center gap-1"
+                className="text-xs font-bold text-brand-700 hover:text-brand-900 flex items-center gap-1"
               >
                 <span>{isMarathi ? 'प्रपत्र १ अहवाल पहा' : 'View Prapatra 1 Report'}</span>
                 <ChevronRight className="w-3.5 h-3.5" />
               </Link>
             </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2">
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2.5 sm:gap-3">
               {CHANDRAPUR_TALUKAS.map((t) => {
                 const talukaData = (analytics.talukaDistribution || []).find(
                   (item) => (item.taluka || '').toLowerCase() === t.id.toLowerCase()
@@ -676,10 +676,10 @@ export default function DashboardPage() {
 
       {/* 4. CONVERSIONS VIEW: Class 2 to Class 1 Conversion Overview + Donut */}
       {activeKpi === 'conversions' && (
-        <div className="space-y-2.5 sm:space-y-3">
+        <div className="space-y-4 sm:space-y-5">
           {/* Conversion Spotlight Cards */}
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-2 sm:gap-2.5">
-            <div className="p-3 bg-white border border-emerald-200 rounded-2xl shadow-2xs">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
+            <div className="p-4 bg-parchment-50 border border-emerald-200 rounded-2xl shadow-2xs">
               <span className="text-[11px] font-bold text-slate-600 block">
                 {isMarathi ? 'एकूण रूपांतरित भूखंड' : 'Total Converted Parcels'}
               </span>

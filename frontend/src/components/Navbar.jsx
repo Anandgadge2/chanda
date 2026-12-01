@@ -94,9 +94,9 @@ export default function Navbar({
     : (user?.fullNameEn ? user.fullNameEn.charAt(0) : (officerDisplayName ? officerDisplayName.charAt(0) : 'D'));
 
   return (
-    <header className="sticky top-0 z-50 bg-white/90 backdrop-blur-xl border-b border-slate-200/80 shadow-[0_2px_12px_-2px_rgba(15,23,42,0.04)]">
-      {/* Sleek Modern High-Tech Gradient Line */}
-      <div className="h-[2px] w-full bg-gradient-to-r from-indigo-500 via-cyan-400 to-indigo-600 shadow-xs" />
+    <header className="sticky top-0 z-50 bg-parchment-50/95 backdrop-blur-xl border-b border-parchment-300/80 shadow-[0_2px_14px_-2px_rgba(22,27,46,0.05)]">
+      {/* Civic Heritage Authority Ribbon: Deep Navy -> Saffron -> Tadoba Emerald */}
+      <div className="h-[3px] w-full bg-gradient-to-r from-brand-700 via-saffron-500 to-emeraldGov-500 shadow-xs" />
 
       <div className="w-full px-3 sm:px-5 lg:px-6">
         <div className="flex justify-between h-13 sm:h-14 items-center gap-2 sm:gap-3">
@@ -117,10 +117,10 @@ export default function Navbar({
               <ChandrapurDistrictLogo className="w-8 h-8 sm:w-9 sm:h-9" />
               <div className="min-w-0">
                 <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap">
-                  <span className="font-extrabold text-slate-900 text-xs sm:text-sm lg:text-base tracking-tight group-hover:text-indigo-600 transition truncate max-w-[140px] xs:max-w-[200px] sm:max-w-none">
+                  <span className="font-extrabold text-governance-900 text-xs sm:text-sm lg:text-base tracking-tight group-hover:text-brand-600 transition truncate max-w-[140px] xs:max-w-[200px] sm:max-w-none">
                     {t('portal.title')}
                   </span>
-                  <span className="hidden sm:inline-flex items-center gap-1 text-[10px] font-semibold bg-indigo-50 text-indigo-700 px-2.5 py-0.5 rounded-full border border-indigo-200/80 flex-shrink-0 shadow-2xs">
+                  <span className="hidden sm:inline-flex items-center gap-1 text-[10px] font-semibold bg-saffron-50 text-saffron-800 px-2.5 py-0.5 rounded-full border border-saffron-200/90 flex-shrink-0 shadow-2xs">
                     {t('portal.mlrcBadge')}
                   </span>
                 </div>
@@ -164,11 +164,11 @@ export default function Navbar({
                 >
                   {/* Officer Avatar with Online Indicator */}
                   <div className="relative flex-shrink-0">
-                    <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-gradient-to-br from-indigo-600 via-indigo-700 to-violet-800 text-white font-bold text-xs flex items-center justify-center shadow-xs">
+                    <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-gradient-to-br from-brand-600 via-brand-700 to-brand-900 text-white font-bold text-xs flex items-center justify-center shadow-xs ring-1 ring-saffron-400/40">
                       {officerInitial}
                     </div>
                     <span
-                      className="absolute -bottom-0.5 -right-0.5 w-2 h-2 bg-emerald-500 ring-2 ring-white rounded-full"
+                      className="absolute -bottom-0.5 -right-0.5 w-2 h-2 bg-emeraldGov-500 ring-2 ring-parchment-50 rounded-full"
                       title={t('common.active')}
                     />
                   </div>
@@ -176,16 +176,16 @@ export default function Navbar({
                   {/* Officer Name & Designation */}
                   <div className="text-left hidden sm:flex flex-col justify-center min-w-0">
                     <div className="flex items-center gap-1 leading-tight">
-                      <span className="text-xs font-bold text-slate-900 tracking-tight block max-w-[150px] lg:max-w-[190px] truncate">
+                      <span className="text-xs font-bold text-governance-900 tracking-tight block max-w-[150px] lg:max-w-[190px] truncate">
                         {displayOfficerName()}
                       </span>
                       <ChevronDown
-                        className={`w-3.5 h-3.5 text-slate-500 transition-transform duration-200 ${
-                          profileTrayOpen ? 'rotate-180 text-indigo-600' : ''
+                        className={`w-3.5 h-3.5 text-governance-500 transition-transform duration-200 ${
+                          profileTrayOpen ? 'rotate-180 text-brand-600' : ''
                         }`}
                       />
                     </div>
-                    <span className="text-[10px] font-semibold text-indigo-600 block leading-tight mt-0.5 truncate max-w-[150px] lg:max-w-[190px]">
+                    <span className="text-[10px] font-semibold text-saffron-700 block leading-tight mt-0.5 truncate max-w-[150px] lg:max-w-[190px]">
                       {displayDesignation()}
                     </span>
                   </div>

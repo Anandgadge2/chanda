@@ -58,9 +58,9 @@ export default function LandingNavbar({ onOpenAuth }) {
     : (user?.fullNameEn ? user.fullNameEn.charAt(0) : (officerDisplayName ? officerDisplayName.charAt(0) : 'D'));
 
   return (
-    <header className="sticky top-0 z-50 bg-white/90 backdrop-blur-xl border-b border-slate-200/80 shadow-[0_2px_12px_-2px_rgba(15,23,42,0.04)]">
-      {/* Sleek Modern Gradient Top Line */}
-      <div className="h-[2px] w-full bg-gradient-to-r from-indigo-500 via-cyan-400 to-indigo-600 shadow-xs" />
+    <header className="sticky top-0 z-50 bg-parchment-50/95 backdrop-blur-xl border-b border-parchment-300/80 shadow-[0_2px_14px_-2px_rgba(22,27,46,0.05)]">
+      {/* Civic Heritage Authority Ribbon */}
+      <div className="h-[3px] w-full bg-gradient-to-r from-brand-700 via-saffron-500 to-emeraldGov-500 shadow-xs" />
 
       {/* Main Brand & Actions Header */}
       <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-2">
@@ -71,7 +71,7 @@ export default function LandingNavbar({ onOpenAuth }) {
 
             <div className="min-w-0">
               <div className="flex items-center gap-2">
-                <h1 className="text-xs sm:text-base font-extrabold text-slate-900 leading-tight group-hover:text-indigo-600 transition tracking-tight truncate">
+                <h1 className="text-xs sm:text-base font-extrabold text-governance-900 leading-tight group-hover:text-brand-600 transition tracking-tight truncate">
                   {t('portal.title')}
                 </h1>
                
@@ -91,7 +91,7 @@ export default function LandingNavbar({ onOpenAuth }) {
               <>
                 <Link
                   href="/dashboard"
-                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-500 shadow-sm shadow-indigo-500/20 transition group"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold text-white bg-brand-600 hover:bg-brand-700 shadow-sm shadow-brand-600/20 transition group border border-brand-500/40"
                 >
                   <LayoutDashboard className="w-3.5 h-3.5 text-white/90 group-hover:rotate-6 transition-transform" />
                   <span>{t('nav.dashboard')}</span>

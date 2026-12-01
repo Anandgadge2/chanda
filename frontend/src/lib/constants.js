@@ -215,7 +215,7 @@ export const VIOLATION_TYPES = {
   GOVERNMENT_NAME_MISSING: {
     labelMr: 'शासकीय नाव वगळणे / परस्पर बदल',
     labelEn: 'Altered from Shasan to Private',
-    badgeClass: 'bg-slate-50 text-slate-800 border-slate-300',
+    badgeClass: 'bg-saffron-50 text-saffron-800 border-saffron-300',
   },
 };
 
@@ -223,37 +223,37 @@ export const ENFORCEMENT_STATUSES = {
   FLAGGED_IN_AUDIT: {
     labelMr: 'लेखापरीक्षणात नोंद',
     labelEn: 'Audit Flagged',
-    color: 'bg-slate-100 text-slate-700 border-slate-200',
+    color: 'bg-saffron-50 text-saffron-800 border-saffron-200',
   },
   FIELD_PANCHNAMA_COMPLETED: {
     labelMr: 'स्थळ पंचनामा पूर्ण',
     labelEn: 'Panchnama Done',
-    color: 'bg-blue-50 text-blue-700 border-blue-200',
+    color: 'bg-sky-50 text-sky-800 border-sky-200',
   },
   NOTICE_ISSUED: {
     labelMr: 'कारणे दाखवा नोटीस बजावली',
     labelEn: 'Notice Issued',
-    color: 'bg-amber-50 text-amber-700 border-amber-200',
+    color: 'bg-amber-50 text-amber-800 border-amber-200',
   },
   HEARING_SCHEDULED: {
     labelMr: 'सुनावणी सुरू',
     labelEn: 'Hearing Scheduled',
-    color: 'bg-indigo-50 text-indigo-700 border-indigo-200',
+    color: 'bg-brand-50 text-brand-700 border-brand-200',
   },
   FINAL_ORDER_PASSED: {
     labelMr: 'अंतिम आदेश पारित',
     labelEn: 'Final Order Passed',
-    color: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+    color: 'bg-emeraldGov-50 text-emeraldGov-700 border-emerald-200',
   },
   RECTIFIED_7_12: {
     labelMr: '७/१२ दुरुस्ती प्रमाणित',
     labelEn: '7/12 Rectified',
-    color: 'bg-teal-50 text-teal-700 border-teal-200',
+    color: 'bg-teal-50 text-teal-800 border-teal-200',
   },
   DISMISSED: {
     labelMr: 'प्रकरण निकाली / फेटाळले',
     labelEn: 'Dismissed',
-    color: 'bg-gray-100 text-gray-600 border-gray-200',
+    color: 'bg-parchment-200 text-parchment-700 border-parchment-300',
   },
 };
 

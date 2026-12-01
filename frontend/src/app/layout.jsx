@@ -9,7 +9,7 @@ export const viewport = {
   initialScale: 1,
   maximumScale: 5,
   userScalable: true,
-  themeColor: '#0f172a',
+  themeColor: '#2b3a8c',
 };
 
 export const metadata = {
@@ -41,7 +41,7 @@ export default function RootLayout({ children }) {
           rel="stylesheet"
         />
       </head>
-      <body className="bg-slate-50 text-slate-900 antialiased min-h-screen flex flex-col notranslate font-sans">
+      <body className="bg-parchment-100 text-governance-900 antialiased min-h-screen flex flex-col notranslate font-sans">
         <ErrorBoundary>
           <LanguageProvider>
             <AuthProvider>

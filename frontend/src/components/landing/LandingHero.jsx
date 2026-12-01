@@ -397,7 +397,7 @@ export default function LandingHero({ onOpenAuth }) {
               {/* Mobile Slim Progress Segments (<640px) */}
               <div className="sm:hidden space-y-1.5 pt-0.5">
                 <div className="flex items-center justify-between text-[11px] font-semibold text-white">
-                  <span className="text-cyan-300 font-bold">{isMarathi ? activeBanner.shortLabelMr : activeBanner.shortLabelEn}</span>
+                  <span className="text-saffron-300 font-bold">{isMarathi ? activeBanner.shortLabelMr : activeBanner.shortLabelEn}</span>
                   <span className="text-white/60 text-[10px]">
                     {isMarathi ? activeBanner.numeralMr : activeBanner.numeralEn} / {isMarathi
                       ? String(CHANDRAPUR_BANNERS.length).replace(/\d/g, (d) => '०१२३४५६७८९'[d]).padStart(2, '०')
@@ -421,7 +421,7 @@ export default function LandingHero({ onOpenAuth }) {
                         {isActive ? (
                           <div
                             key={`prog-mob-${progressKey}`}
-                            className={`h-full bg-cyan-400 rounded-full animate-hero-progress ${
+                            className={`h-full bg-saffron-400 rounded-full animate-hero-progress ${
                               isPaused ? 'animate-hero-progress-paused' : ''
                             }`}
                           />
@@ -439,12 +439,12 @@ export default function LandingHero({ onOpenAuth }) {
       </div>
 
       {/* Solid Color Telemetry Metrics Dock */}
-      <div className="max-w-7xl 2xl:max-w-[1536px] mx-auto px-2.5 sm:px-6 lg:px-8 text-white">
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3.5">
-          <div className="group relative flex flex-col justify-between overflow-hidden rounded-2xl p-4 text-left border border-indigo-500/80 bg-indigo-600 hover:bg-indigo-700 shadow-md shadow-indigo-600/20 hover:shadow-xl hover:shadow-indigo-600/30 transition-all duration-200 ease-[cubic-bezier(0.25,1,0.5,1)] hover:-translate-y-1">
-            <div className="absolute top-0 inset-x-0 h-px bg-white/25 pointer-events-none" />
+      <div className="max-w-7xl 2xl:max-w-[1536px] mx-auto px-3 sm:px-6 lg:px-8 text-white">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+          <div className="group relative flex flex-col justify-between overflow-hidden rounded-2xl p-4 text-left border border-brand-500/80 bg-brand-600 hover:bg-brand-700 shadow-md shadow-brand-700/20 hover:shadow-xl hover:shadow-brand-700/30 transition-all duration-200 ease-[cubic-bezier(0.25,1,0.5,1)] hover:-translate-y-1">
+            <div className="absolute top-0 inset-x-0 h-px bg-saffron-300/40 pointer-events-none" />
             <div className="flex items-center justify-between gap-1.5">
-              <span className="text-[11px] sm:text-xs font-semibold tracking-tight text-indigo-100 group-hover:text-white transition-colors">
+              <span className="text-[11px] sm:text-xs font-semibold tracking-tight text-brand-100 group-hover:text-white transition-colors">
                 {isMarathi ? 'प्रशासकीय तालुके' : 'Administrative Talukas'}
               </span>
               <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl border border-white/20 bg-white/15 flex items-center justify-center text-white transition-all duration-200 group-hover:scale-105 group-hover:bg-white/25 shadow-2xs">
@@ -455,13 +455,13 @@ export default function LandingHero({ onOpenAuth }) {
               <p className="text-2xl sm:text-3xl font-extrabold tracking-tight font-mono tabular-nums leading-none text-white">
                 {liveStats.talukas.toLocaleString(isMarathi ? 'mr-IN' : 'en-IN')}
               </p>
-              <span className="text-[10px] sm:text-[11px] font-medium text-indigo-200/90 truncate">
+              <span className="text-[10px] sm:text-[11px] font-medium text-brand-200/90 truncate">
                 {isMarathi ? '१५ तालुके' : '15 Talukas'}
               </span>
             </div>
           </div>
 
-          <div className="group relative flex flex-col justify-between overflow-hidden rounded-2xl p-4 text-left border border-emerald-500/80 bg-emerald-600 hover:bg-emerald-700 shadow-md shadow-emerald-600/20 hover:shadow-xl hover:shadow-emerald-600/30 transition-all duration-200 ease-[cubic-bezier(0.25,1,0.5,1)] hover:-translate-y-1">
+          <div className="group relative flex flex-col justify-between overflow-hidden rounded-2xl p-4 text-left border border-emeraldGov-500/80 bg-emeraldGov-500 hover:bg-emeraldGov-600 shadow-md shadow-emeraldGov-600/20 hover:shadow-xl hover:shadow-emeraldGov-600/30 transition-all duration-200 ease-[cubic-bezier(0.25,1,0.5,1)] hover:-translate-y-1">
             <div className="absolute top-0 inset-x-0 h-px bg-white/25 pointer-events-none" />
             <div className="flex items-center justify-between gap-1.5">
               <span className="text-[11px] sm:text-xs font-semibold tracking-tight text-emerald-100 group-hover:text-white transition-colors">
@@ -481,7 +481,7 @@ export default function LandingHero({ onOpenAuth }) {
             </div>
           </div>
 
-          <div className="group relative flex flex-col justify-between overflow-hidden rounded-2xl p-4 text-left border border-sky-500/80 bg-sky-600 hover:bg-sky-700 shadow-md shadow-sky-600/20 hover:shadow-xl hover:shadow-sky-600/30 transition-all duration-200 ease-[cubic-bezier(0.25,1,0.5,1)] hover:-translate-y-1">
+          <div className="group relative flex flex-col justify-between overflow-hidden rounded-2xl p-4 text-left border border-cyber-400/80 bg-cyber-500 hover:bg-cyber-600 shadow-md shadow-cyber-600/20 hover:shadow-xl hover:shadow-cyber-600/30 transition-all duration-200 ease-[cubic-bezier(0.25,1,0.5,1)] hover:-translate-y-1">
             <div className="absolute top-0 inset-x-0 h-px bg-white/25 pointer-events-none" />
             <div className="flex items-center justify-between gap-1.5">
               <span className="text-[11px] sm:text-xs font-semibold tracking-tight text-sky-100 group-hover:text-white transition-colors">
@@ -495,16 +495,16 @@ export default function LandingHero({ onOpenAuth }) {
               <p className="text-2xl sm:text-3xl font-extrabold tracking-tight font-mono tabular-nums leading-none text-white">
                 {liveStats.parcels.toLocaleString(isMarathi ? 'mr-IN' : 'en-IN')}
               </p>
-              <span className="text-[10px] sm:text-[11px] font-medium text-sky-200/90 truncate">
+              <span className="text-[10px] sm:text-[11px] font-medium text-sky-100/90 truncate">
                 {isMarathi ? 'डिजिटल ७/१२ साठा' : 'Digital 7/12 Records'}
               </span>
             </div>
           </div>
 
-          <div className="group relative flex flex-col justify-between overflow-hidden rounded-2xl p-4 text-left border border-violet-500/80 bg-violet-600 hover:bg-violet-700 shadow-md shadow-violet-600/20 hover:shadow-xl hover:shadow-violet-600/30 transition-all duration-200 ease-[cubic-bezier(0.25,1,0.5,1)] hover:-translate-y-1">
+          <div className="group relative flex flex-col justify-between overflow-hidden rounded-2xl p-4 text-left border border-saffron-500/80 bg-saffron-600 hover:bg-saffron-700 shadow-md shadow-saffron-700/20 hover:shadow-xl hover:shadow-saffron-700/30 transition-all duration-200 ease-[cubic-bezier(0.25,1,0.5,1)] hover:-translate-y-1">
             <div className="absolute top-0 inset-x-0 h-px bg-white/25 pointer-events-none" />
             <div className="flex items-center justify-between gap-1.5">
-              <span className="text-[11px] sm:text-xs font-semibold tracking-tight text-violet-100 group-hover:text-white transition-colors">
+              <span className="text-[11px] sm:text-xs font-semibold tracking-tight text-saffron-100 group-hover:text-white transition-colors">
                 {isMarathi ? 'वैधानिक संरक्षण' : 'Statutory Protection'}
               </span>
               <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl border border-white/20 bg-white/15 flex items-center justify-center text-white transition-all duration-200 group-hover:scale-105 group-hover:bg-white/25 shadow-2xs">
@@ -515,7 +515,7 @@ export default function LandingHero({ onOpenAuth }) {
               <p className="text-2xl sm:text-3xl font-extrabold tracking-tight font-mono tabular-nums leading-none text-white">
                 {isMarathi ? 'MLRC १९६६' : 'MLRC 1966'}
               </p>
-              <span className="text-[10px] sm:text-[11px] font-medium text-violet-200/90 truncate">
+              <span className="text-[10px] sm:text-[11px] font-medium text-saffron-100/90 truncate">
                 {isMarathi ? '१९५० मूळ शीर्षक' : '1950 Baseline'}
               </span>
             </div>

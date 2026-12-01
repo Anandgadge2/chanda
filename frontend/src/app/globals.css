@@ -5,12 +5,23 @@
 :root {
   --font-poppins: 'Poppins', sans-serif;
   --font-noto-devanagari: 'Noto Sans Devanagari', sans-serif;
-  --primary-indigo: #4f46e5;
-  --primary-violet: #6366f1;
-  --primary-cyan: #06b6d4;
-  --primary-slate: #0f172a;
-  --primary-emerald: #10b981;
-  --primary-rose: #f43f5e;
+  /* Civic Heritage & Authority OKLCH Palette */
+  --primary-indigo: oklch(41% 0.14 264);
+  --primary-violet: oklch(49% 0.15 264);
+  --primary-saffron: oklch(64% 0.17 52);
+  --primary-saffron-deep: oklch(54% 0.16 48);
+  --primary-cyan: oklch(52% 0.12 240);
+  --primary-slate: oklch(21% 0.025 260);
+  --primary-emerald: oklch(50% 0.13 158);
+  --primary-rose: oklch(52% 0.18 18);
+
+  /* Warm-Tinted Parchment Neutrals */
+  --surface-canvas: oklch(97.5% 0.008 75);
+  --surface-elevated: oklch(99.2% 0.004 75);
+  --surface-muted: oklch(95.5% 0.011 75);
+  --border-warm: oklch(89% 0.014 75);
+  --ink-primary: oklch(21% 0.025 260);
+  --ink-secondary: oklch(42% 0.02 255);
 }
 
 html {
@@ -53,13 +64,13 @@ html.font-xl {
 
 body {
   font-family: var(--font-poppins), var(--font-noto-devanagari), -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  background-color: #f8fafc;
+  background-color: var(--surface-canvas);
   background-image: 
-    radial-gradient(at 0% 0%, rgba(99, 102, 241, 0.08) 0px, transparent 50%),
-    radial-gradient(at 100% 0%, rgba(6, 182, 212, 0.06) 0px, transparent 45%),
-    radial-gradient(at 50% 100%, rgba(241, 245, 249, 0.8) 0px, transparent 55%);
+    radial-gradient(at 0% 0%, oklch(41% 0.14 264 / 0.065) 0px, transparent 52%),
+    radial-gradient(at 100% 0%, oklch(64% 0.17 52 / 0.07) 0px, transparent 48%),
+    radial-gradient(at 50% 100%, oklch(93% 0.014 75 / 0.7) 0px, transparent 58%);
   background-attachment: fixed;
-  color: #0f172a;
+  color: var(--ink-primary);
   min-height: 100vh;
   overflow-x: clip;
   max-width: 100vw;
@@ -140,21 +151,21 @@ h1, h2, h3, h4, h5, h6, .font-heading {
   -webkit-overflow-scrolling: touch;
 }
 
-/* Cutting-Edge Glass & Surface Utilities (Linear / Raycast / Stripe Style) */
+/* Civic Heritage Glass & Surface Utilities */
 .glass-panel {
-  background: rgba(255, 255, 255, 0.88);
+  background: oklch(99.2% 0.004 75 / 0.90);
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
-  border: 1px solid rgba(226, 232, 240, 0.85);
-  box-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.04), 0 1px 3px 0 rgba(15, 23, 42, 0.02);
+  border: 1px solid oklch(88% 0.014 75 / 0.9);
+  box-shadow: 0 4px 20px -2px oklch(21% 0.025 260 / 0.05), 0 1px 3px 0 oklch(21% 0.025 260 / 0.03);
 }
 
 .glass-panel-dark {
-  background: rgba(15, 23, 42, 0.92);
+  background: oklch(18% 0.04 264 / 0.94);
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
-  border: 1px solid rgba(51, 65, 85, 0.6);
-  box-shadow: 0 12px 36px -4px rgba(0, 0, 0, 0.35);
+  border: 1px solid oklch(35% 0.05 264 / 0.65);
+  box-shadow: 0 12px 36px -4px oklch(10% 0.03 264 / 0.35);
 }
 
 .glass-card-hover {
@@ -162,12 +173,12 @@ h1, h2, h3, h4, h5, h6, .font-heading {
 }
 .glass-card-hover:hover {
   transform: translateY(-2px);
-  box-shadow: 0 14px 34px -4px rgba(79, 70, 229, 0.08), 0 4px 12px -2px rgba(15, 23, 42, 0.04);
-  border-color: rgba(99, 102, 241, 0.3);
+  box-shadow: 0 14px 34px -4px oklch(41% 0.14 264 / 0.10), 0 4px 12px -2px oklch(64% 0.17 52 / 0.06);
+  border-color: oklch(64% 0.17 52 / 0.4);
 }
 
 .modern-card-shadow {
-  box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.04), 0 6px 20px -4px rgba(15, 23, 42, 0.05);
+  box-shadow: 0 1px 3px 0 oklch(21% 0.025 260 / 0.04), 0 6px 20px -4px oklch(21% 0.025 260 / 0.06);
 }
 
 .modern-card-hover {
@@ -175,15 +186,15 @@ h1, h2, h3, h4, h5, h6, .font-heading {
 }
 .modern-card-hover:hover {
   transform: translateY(-2px);
-  box-shadow: 0 10px 28px -4px rgba(15, 23, 42, 0.09);
+  box-shadow: 0 10px 28px -4px oklch(21% 0.025 260 / 0.10);
 }
 
-/* Modern Tech Glows */
+/* Civic Accent Glows */
 .tech-glow-indigo {
-  box-shadow: 0 0 24px -4px rgba(99, 102, 241, 0.25);
+  box-shadow: 0 0 24px -4px oklch(41% 0.14 264 / 0.28);
 }
 .tech-glow-cyan {
-  box-shadow: 0 0 24px -4px rgba(6, 182, 212, 0.25);
+  box-shadow: 0 0 24px -4px oklch(64% 0.17 52 / 0.28);
 }
 
 /* Modern Slick Carousel Styles */
@@ -235,7 +246,7 @@ h1, h2, h3, h4, h5, h6, .font-heading {
   height: 8px !important;
   padding: 0 !important;
   border-radius: 9999px !important;
-  background-color: #cbd5e1 !important;
+  background-color: oklch(84% 0.015 75) !important;
   border: none !important;
   outline: none !important;
   transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1) !important;
@@ -245,7 +256,7 @@ h1, h2, h3, h4, h5, h6, .font-heading {
 }
 
 .taluka-slick-slider .slick-dots li button:hover {
-  background-color: #94a3b8 !important;
+  background-color: oklch(68% 0.08 55) !important;
 }
 
 .taluka-slick-slider .slick-dots li button:before {
@@ -255,7 +266,7 @@ h1, h2, h3, h4, h5, h6, .font-heading {
 
 .taluka-slick-slider .slick-dots li.slick-active button {
   width: 24px !important;
-  background-color: #4f46e5 !important;
+  background-color: var(--primary-indigo) !important;
   border-radius: 9999px !important;
 }
 
@@ -368,12 +379,12 @@ body.high-contrast .border-slate-300 {
   animation: disputePulse 2s infinite ease-in-out;
 }
 
-/* High-Tech Clean Digital Document Surface (Eliminates old dirty parchment styling) */
+/* Warm Statutory Parchment Document Surface */
 .archival-parchment {
-  background-color: #ffffff;
+  background-color: oklch(99% 0.008 78);
   background-image: 
-    linear-gradient(to right, rgba(241, 245, 249, 0.6) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(241, 245, 249, 0.6) 1px, transparent 1px);
+    linear-gradient(to right, oklch(89% 0.02 75 / 0.45) 1px, transparent 1px),
+    linear-gradient(to bottom, oklch(89% 0.02 75 / 0.45) 1px, transparent 1px);
   background-size: 24px 24px;
 }
 
@@ -389,7 +400,7 @@ body.high-contrast .border-slate-300 {
   transform: translate(-50%, -50%) rotate(-25deg);
   font-size: clamp(1rem, 2.8vw, 1.8rem);
   font-weight: 800;
-  color: rgba(99, 102, 241, 0.04);
+  color: oklch(41% 0.14 264 / 0.045);
   white-space: nowrap;
   pointer-events: none;
   z-index: 1;
@@ -399,7 +410,7 @@ body.high-contrast .border-slate-300 {
 
 /* Focus States */
 :focus-visible {
-  outline: 2px solid #6366f1 !important;
+  outline: 2px solid var(--primary-saffron) !important;
   outline-offset: 2px !important;
 }
 

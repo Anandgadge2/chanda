@@ -16,13 +16,13 @@ const VIOLATION_PALETTE = {
 };
 
 const STATUS_PALETTE = {
-  FINAL_ORDER_PASSED: { color: '#059669', labelMr: 'अंतिम आदेश व शासन जमा', labelEn: 'Final Order & Govt Vested' },
-  HEARING_SCHEDULED: { color: '#4f46e5', labelMr: 'SDO / तहसीलदार सुनावणी', labelEn: 'SDO / Tahsildar Hearing' },
-  NOTICE_ISSUED: { color: '#d97706', labelMr: 'कारणे दाखवा नोटीस', labelEn: 'Show-Cause Notice Issued' },
-  FIELD_PANCHNAMA_COMPLETED: { color: '#2563eb', labelMr: 'स्थळ पंचनामा पूर्ण', labelEn: 'Spot Panchnama Completed' },
-  FLAGGED_IN_AUDIT: { color: '#64748b', labelMr: 'लेखापरीक्षणात नोंद', labelEn: 'Audit Flagged' },
-  RECTIFIED_7_12: { color: '#0d9488', labelMr: '७/१२ दुरुस्ती प्रमाणित', labelEn: '7/12 Rectified' },
-  DISMISSED: { color: '#94a3b8', labelMr: 'प्रकरण निकाली', labelEn: 'Dismissed' },
+  FINAL_ORDER_PASSED: { color: '#147a52', labelMr: 'अंतिम आदेश व शासन जमा', labelEn: 'Final Order & Govt Vested' },
+  HEARING_SCHEDULED: { color: '#2b3a8c', labelMr: 'SDO / तहसीलदार सुनावणी', labelEn: 'SDO / Tahsildar Hearing' },
+  NOTICE_ISSUED: { color: '#c2570c', labelMr: 'कारणे दाखवा नोटीस', labelEn: 'Show-Cause Notice Issued' },
+  FIELD_PANCHNAMA_COMPLETED: { color: '#1d6fa5', labelMr: 'स्थळ पंचनामा पूर्ण', labelEn: 'Spot Panchnama Completed' },
+  FLAGGED_IN_AUDIT: { color: '#e06d1a', labelMr: 'लेखापरीक्षणात नोंद', labelEn: 'Audit Flagged' },
+  RECTIFIED_7_12: { color: '#0f5e3f', labelMr: '७/१२ दुरुस्ती प्रमाणित', labelEn: '7/12 Rectified' },
+  DISMISSED: { color: '#9c9484', labelMr: 'प्रकरण निकाली', labelEn: 'Dismissed' },
 };
 
 export default function EnforcementDisposalDonut({

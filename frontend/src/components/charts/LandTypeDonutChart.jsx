@@ -7,11 +7,11 @@ import { TENURE_CLASSES } from '../../lib/constants';
 import { useTranslation } from '../LanguageContext';
 
 const TENURE_PALETTE = {
-  BHOGVATDAR_CLASS_1: { color: '#059669', bg: 'bg-emerald-500', text: 'text-emerald-700', border: 'border-emerald-200' },
-  BHOGVATDAR_CLASS_2: { color: '#d97706', bg: 'bg-amber-500', text: 'text-amber-800', border: 'border-amber-200' },
-  SARKAR_SHASAN: { color: '#2563eb', bg: 'bg-blue-600', text: 'text-blue-700', border: 'border-blue-200' },
-  DEVASTHAN_INAM: { color: '#7c3aed', bg: 'bg-purple-600', text: 'text-purple-700', border: 'border-purple-200' },
-  FOREST_JANGAL: { color: '#047857', bg: 'bg-teal-700', text: 'text-teal-800', border: 'border-teal-200' },
+  BHOGVATDAR_CLASS_1: { color: '#147a52', bg: 'bg-emeraldGov-500', text: 'text-emeraldGov-700', border: 'border-emerald-200' },
+  BHOGVATDAR_CLASS_2: { color: '#c2570c', bg: 'bg-saffron-600', text: 'text-saffron-800', border: 'border-saffron-200' },
+  SARKAR_SHASAN: { color: '#2b3a8c', bg: 'bg-brand-600', text: 'text-brand-700', border: 'border-brand-200' },
+  DEVASTHAN_INAM: { color: '#8b2e5d', bg: 'bg-rose-700', text: 'text-rose-800', border: 'border-rose-200' },
+  FOREST_JANGAL: { color: '#0f5e3f', bg: 'bg-emeraldGov-600', text: 'text-emeraldGov-700', border: 'border-emerald-300' },
 };
 
 export default function LandTypeDonutChart({ data = [] }) {

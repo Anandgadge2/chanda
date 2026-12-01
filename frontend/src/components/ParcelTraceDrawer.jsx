@@ -191,14 +191,14 @@ export default function ParcelTraceDrawer({ upi, onClose, onRefresh }) {
       {/* Modern Minimalist Modal Dialog */}
       <div
         ref={trapRef}
-        className={`relative z-10 w-full bg-white flex flex-col overflow-hidden animate-dialog-in duration-150 ${
+        className={`relative z-10 w-full bg-parchment-50 flex flex-col overflow-hidden animate-dialog-in duration-150 ${
           isFullscreen
             ? 'fixed inset-0 w-screen h-screen max-w-none max-h-none rounded-none border-0 shadow-none my-0'
-            : 'rounded-none sm:rounded-2xl shadow-xl border-0 sm:border border-slate-200/80 max-w-6xl h-full sm:h-[88vh] max-h-full sm:max-h-[92vh] my-auto'
+            : 'rounded-none sm:rounded-2xl shadow-xl border-0 sm:border border-parchment-300/90 max-w-6xl h-full sm:h-[88vh] max-h-full sm:max-h-[92vh] my-auto'
         }`}
       >
         {/* Executive Header */}
-        <div className="px-3.5 sm:px-5 py-3 sm:py-3.5 bg-white text-slate-900 flex justify-between items-center border-b border-slate-200/80 shrink-0 gap-2 sm:gap-3">
+        <div className="px-4 sm:px-6 py-3.5 sm:py-4 bg-parchment-50 text-governance-900 flex justify-between items-center border-b border-parchment-300/80 shrink-0 gap-3">
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
               <h2 id="parcel-drawer-title" className="text-base font-semibold text-slate-900 truncate tracking-tight">
@@ -386,7 +386,7 @@ export default function ParcelTraceDrawer({ upi, onClose, onRefresh }) {
                 <div className="p-3.5 rounded-xl bg-slate-50/60 border border-slate-200/70 transition">
                   <div className="flex justify-between items-start">
                     <p className="text-[11px] font-medium text-slate-500 uppercase tracking-wider">{isMarathi ? 'अभिलेख दस्तऐवज (Collectorate DMS)' : 'Archival Records (Collectorate DMS)'}</p>
-                    <span className="text-[10px] bg-indigo-50 text-indigo-700 px-1.5 py-0.2 rounded font-medium border border-indigo-200/50">
+                    <span className="text-[10px] bg-saffron-50 text-saffron-800 px-1.5 py-0.2 rounded font-medium border border-saffron-200">
                       {isMarathi ? 'डिजिटाईज्ड' : 'Digitized'}
                     </span>
                   </div>

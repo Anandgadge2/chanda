@@ -28,14 +28,14 @@ export default function LandingFooter() {
 
   return (
     <footer
-      className="relative bg-slate-950 text-slate-400 text-xs border-t border-slate-800/80 selection:bg-indigo-500 selection:text-white"
+      className="relative bg-governance-950 text-slate-300 text-xs border-t border-brand-900/80 selection:bg-saffron-500 selection:text-white"
       aria-label={isMarathi ? 'प्लॅटफॉर्म पादटीप' : 'Platform Footer'}
     >
-      {/* Sleek High-Tech Accent Micro-Bar */}
-      <div className="h-[2px] w-full bg-gradient-to-r from-indigo-500 via-cyan-400 to-indigo-600 shadow-xs" />
+      {/* Civic Heritage Authority Ribbon */}
+      <div className="h-[3px] w-full bg-gradient-to-r from-brand-700 via-saffron-500 to-emeraldGov-500 shadow-xs" />
 
       {/* Top Zone: Spatial Intelligence Brand & Live Operations */}
-      <div className="relative border-b border-slate-900 bg-slate-950/90 py-8 sm:py-10">
+      <div className="relative border-b border-brand-900/60 bg-governance-950/95 py-8 sm:py-10">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-8">
             {/* Crest & Platform Identity */}
@@ -44,7 +44,7 @@ export default function LandingFooter() {
                 <ChandrapurDistrictLogo className="w-10 h-10" />
                 <div>
                   <div className="flex items-center gap-2">
-                    <span className="px-2.5 py-0.5 rounded-full bg-indigo-950/80 border border-indigo-700/60 text-indigo-300 text-[10px] font-bold tracking-wide uppercase">
+                    <span className="px-2.5 py-0.5 rounded-full bg-saffron-900/60 border border-saffron-600/60 text-saffron-200 text-[10px] font-bold tracking-wide uppercase">
                       {isMarathi ? 'डिजिटल भू-अभिलेख' : 'Spatial Intelligence Platform'}
                     </span>
                     <span className="text-slate-500 text-[11px] font-medium hidden sm:inline">

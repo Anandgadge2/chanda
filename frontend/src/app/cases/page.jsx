@@ -419,28 +419,28 @@ export default function CasesPage() {
   ], [isMarathi]);
 
   return (
-    <div className="space-y-2.5 sm:space-y-3">
+    <div className="space-y-4 sm:space-y-5">
       {/* Executive Command Hero Header - Pro Compact */}
-      <div className="bg-white/90 backdrop-blur-xl text-slate-900 rounded-xl px-3.5 py-2 sm:py-2.5 shadow-xs border border-slate-200/80 flex flex-col sm:flex-row justify-between sm:items-center gap-2">
-        <div className="flex items-center gap-2.5 min-w-0">
-          <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-indigo-600 to-violet-700 text-white flex items-center justify-center shrink-0 shadow-xs font-bold">
+      <div className="bg-parchment-50/95 backdrop-blur-xl text-governance-900 rounded-2xl px-4 sm:px-5 py-3.5 shadow-xs border border-parchment-300/85 flex flex-col sm:flex-row justify-between sm:items-center gap-3">
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-brand-600 to-brand-800 text-white flex items-center justify-center shrink-0 shadow-xs font-bold ring-1 ring-saffron-400/35">
             <Scale className="w-4 h-4" />
           </div>
           <div className="min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
-              <h1 className="text-sm sm:text-base font-extrabold text-slate-900 tracking-tight leading-tight">
+              <h1 className="text-sm sm:text-base font-extrabold text-governance-900 tracking-tight leading-tight">
                 {isMarathi ? 'शर्तभंग व अर्ध-न्यायिक सुनावणी कक्ष' : 'Breach & Quasi-Judicial Hearing Chamber'}
               </h1>
-              <span className="text-[10px] font-bold bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded-full border border-indigo-200/80 font-mono">
+              <span className="text-[10px] font-bold bg-saffron-50 text-saffron-800 px-2.5 py-0.5 rounded-full border border-saffron-200/90 font-mono">
                 {isMarathi ? 'MLRC १९६६' : 'MLRC 1966'}
               </span>
-              <span className="hidden md:inline text-[11px] text-slate-500 font-medium">
+              <span className="hidden md:inline text-[11px] text-governance-500 font-medium">
                 {isMarathi
                   ? '• SDO व तहसीलदार न्यायालयातील सुनावण्या, पंचनामे व शासन जमा आदेश (कलम ३६, ३६अ, ४४, ४५)'
                   : '• SDO & Tehsildar court hearings, panchnamas & govt repossession orders (Sec 36, 36A, 44, 45)'}
               </span>
             </div>
-            <p className="text-[11px] text-slate-500 md:hidden truncate font-medium">
+            <p className="text-[11px] text-governance-500 md:hidden truncate font-medium">
               {isMarathi
                 ? 'SDO व तहसीलदार न्यायालयातील सुनावण्या, पंचनामे व शासन जमा आदेश'
                 : 'SDO & Tehsildar court hearings, panchnamas & repossession orders'}
@@ -473,12 +473,12 @@ export default function CasesPage() {
       </div>
 
       {/* 5 Solid Color Executive KPI Cards */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5 sm:gap-3 text-white">
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4 text-white">
         {/* Metric 1: Total Cases (Solid Indigo) */}
         <button
           type="button"
           onClick={() => handleMetricCardFilter('', '')}
-          className={`group relative flex flex-col justify-between overflow-hidden rounded-2xl p-4 text-left select-none border transition-all duration-200 ease-[cubic-bezier(0.25,1,0.5,1)] motion-reduce:transition-none cursor-pointer hover:-translate-y-1 active:scale-[0.985] bg-indigo-600 hover:bg-indigo-700 border-indigo-500/80 shadow-md shadow-indigo-600/20 hover:shadow-xl hover:shadow-indigo-600/30 ${
+          className={`group relative flex flex-col justify-between overflow-hidden rounded-2xl p-4 text-left select-none border transition-all duration-200 ease-[cubic-bezier(0.25,1,0.5,1)] motion-reduce:transition-none cursor-pointer hover:-translate-y-1 active:scale-[0.985] bg-brand-600 hover:bg-brand-700 border-brand-500/80 shadow-md shadow-brand-700/20 hover:shadow-xl hover:shadow-brand-700/30 ${
             appliedFilters.status === '' && appliedFilters.isRepossessedToGovt === ''
               ? 'ring-2 ring-white ring-offset-2 ring-offset-indigo-600 shadow-2xl'
               : ''
@@ -1161,7 +1161,7 @@ export default function CasesPage() {
             <div className="hidden md:block w-full overflow-x-auto" style={{ WebkitOverflowScrolling: 'touch' }}>
               <table className="w-full border-collapse text-xs min-w-[960px]">
                 {/* Native Table Head with Balanced Proportions */}
-                <thead className="bg-slate-50/80 backdrop-blur-sm text-slate-500 text-[11px] font-black uppercase tracking-wider border-b border-slate-200/90 select-none">
+                <thead className="bg-parchment-200/90 backdrop-blur-sm text-governance-700 text-[11px] font-black uppercase tracking-wider border-b border-parchment-300 select-none">
                   <tr>
                     <th scope="col" className="py-3 px-2 w-[4%] min-w-[42px] text-center">
                       #

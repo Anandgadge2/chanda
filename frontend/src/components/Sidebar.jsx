@@ -111,7 +111,7 @@ export default function Sidebar({
          ───────────────────────────────────────────────────────────── */}
       <aside
         className={clsx(
-          'hidden lg:flex flex-col bg-white/90 backdrop-blur-xl border border-slate-200/80 shadow-[0_8px_30px_rgb(0,0,0,0.06),0_1px_2px_rgba(0,0,0,0.03)] ring-1 ring-slate-900/[0.03] transition-[width,padding] duration-300 ease-[cubic-bezier(0.4,0,0.2,1)] sticky top-[80px] self-start shrink-0 select-none z-40',
+          'hidden lg:flex flex-col bg-parchment-50/92 backdrop-blur-xl border border-parchment-300/85 shadow-[0_8px_30px_rgba(22,27,46,0.06),0_1px_2px_rgba(22,27,46,0.03)] ring-1 ring-brand-900/[0.03] transition-[width,padding] duration-300 ease-[cubic-bezier(0.4,0,0.2,1)] sticky top-[80px] self-start shrink-0 select-none z-40',
           collapsed
             ? 'w-[56px] py-2.5 px-1.5 rounded-[28px] items-center overflow-visible'
             : 'w-64 p-3 rounded-[24px] overflow-hidden'
@@ -191,9 +191,9 @@ export default function Sidebar({
                       : 'w-full px-3 py-2.5 rounded-2xl justify-start',
                     isActive
                       ? collapsed
-                        ? 'bg-gradient-to-b from-indigo-600 to-violet-700 text-white shadow-[0_4px_16px_rgba(79,70,229,0.35)] ring-1 ring-white/20 scale-[1.02]'
-                        : 'bg-indigo-600 text-white shadow-sm font-semibold'
-                      : 'text-slate-500 hover:text-slate-800 hover:bg-slate-100/75 font-medium'
+                        ? 'bg-gradient-to-b from-brand-600 to-brand-800 text-white shadow-[0_4px_16px_rgba(43,58,140,0.35)] ring-1 ring-saffron-400/50 scale-[1.02]'
+                        : 'bg-brand-600 text-white shadow-sm font-semibold border-l-4 border-saffron-400'
+                      : 'text-governance-600 hover:text-governance-900 hover:bg-parchment-200/80 font-medium'
                   )}
                 >
                   {/* Icon */}
