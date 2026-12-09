@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import { api } from '../../lib/api';
 import { useTranslation } from '../LanguageContext';
+import HeroThreeBackdrop from './HeroThreeBackdrop';
 
 const SLIDE_DURATION = 6000; // 6 seconds per slide
 
@@ -276,9 +277,12 @@ export default function LandingHero({ onOpenAuth }) {
   return (
     <section
       id="search-section"
-      className="relative bg-gradient-to-b from-brand-50/60 via-parchment-100 to-parchment-50 text-governance-900 pt-6 sm:pt-8 pb-8 sm:pb-10 border-b border-parchment-300/80 overflow-hidden"
+      className="relative bg-gradient-to-br from-slate-200 via-stone-100 to-amber-50/80 text-governance-900 pt-6 sm:pt-8 pb-8 sm:pb-10 border-b border-slate-300/70 overflow-hidden"
       aria-label={isMarathi ? 'चंद्रपूर जिल्हा प्रशासन मुख्य बॅनर' : 'Chandrapur District Administration Main Banner'}
     >
+      {/* Interactive Three.js Topographical & Particle Backdrop */}
+      <HeroThreeBackdrop activeSlide={currentSlide} />
+
       {/* DigiLocker-Style Center-Stage Peeking Carousel */}
       <div
         role="region"
@@ -298,20 +302,20 @@ export default function LandingHero({ onOpenAuth }) {
             type="button"
             onClick={goToPrevSlide}
             aria-label={isMarathi ? 'मागील स्लाइड पहा' : 'View previous slide'}
-            className="hidden lg:flex shrink-0 w-[6%] xl:w-[7%] min-w-[56px] max-w-[110px] rounded-2xl sm:rounded-3xl overflow-hidden bg-parchment-50 border border-parchment-300/80 shadow-md opacity-60 hover:opacity-85 transition-all duration-300 cursor-pointer relative text-left"
+            className="hidden lg:flex shrink-0 w-[6%] xl:w-[7%] min-w-[56px] max-w-[110px] rounded-2xl sm:rounded-3xl overflow-hidden bg-white/20 backdrop-blur-md border border-white/30 shadow-lg opacity-75 hover:opacity-95 transition-all duration-300 cursor-pointer relative text-left"
           >
             <img
               src={prevBanner.image}
               alt=""
               className="absolute inset-0 w-full h-full object-cover object-center"
             />
-            <div className="absolute inset-0 bg-gradient-to-l from-parchment-100/75 via-parchment-100/35 to-parchment-100/15" />
+            <div className="absolute inset-0 bg-gradient-to-l from-indigo-900/50 via-indigo-900/20 to-transparent" />
           </button>
 
           {/* Center Active Slide Card */}
-          <div className="relative flex-1 min-w-0 rounded-2xl sm:rounded-3xl overflow-hidden bg-parchment-50 border border-parchment-300/90 shadow-[0_20px_50px_-14px_rgba(22,27,46,0.16)] grid grid-cols-1 md:grid-cols-12 min-h-[420px] sm:min-h-[440px] lg:min-h-[460px]">
+          <div className="relative flex-1 min-w-0 rounded-2xl sm:rounded-3xl overflow-hidden bg-stone-100/90 backdrop-blur-xl border border-amber-200/60 shadow-[0_25px_60px_-15px_rgba(15,23,42,0.28)] grid grid-cols-1 md:grid-cols-12 min-h-[420px] sm:min-h-[440px] lg:min-h-[460px]">
             {/* Left Content Zone */}
-            <div className="md:col-span-5 relative z-20 p-6 sm:p-8 lg:p-10 flex flex-col justify-between gap-5 bg-parchment-50">
+            <div className="md:col-span-5 relative z-20 p-6 sm:p-8 lg:p-10 flex flex-col justify-between gap-5 bg-gradient-to-br from-amber-50/95 via-stone-100/95 to-teal-50/90 backdrop-blur-md">
               <div>
                 {/* Top Badge */}
                 <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-saffron-50 text-saffron-800 border border-saffron-200/90 mb-4">
@@ -339,7 +343,7 @@ export default function LandingHero({ onOpenAuth }) {
               </div>
 
               {/* 3-Column Feature Pillars (DigiLocker Style) */}
-              <div className="grid grid-cols-3 gap-3 sm:gap-4 pt-4 border-t border-parchment-200">
+              <div className="grid grid-cols-3 gap-3 sm:gap-4 pt-4 border-t border-slate-200/80">
                 {activeBanner.pillars.map((pillar, idx) => {
                   const PillarIcon = pillar.icon;
                   return (
@@ -379,7 +383,7 @@ export default function LandingHero({ onOpenAuth }) {
                         onClick={() => goToSlide(index)}
                         aria-label={`${isMarathi ? 'स्लाइड' : 'Slide'} ${index + 1}`}
                         className={`h-1.5 rounded-full transition-all duration-300 cursor-pointer ${
-                          isActive ? 'w-6 bg-brand-600' : 'w-1.5 bg-parchment-400 hover:bg-saffron-500'
+                          isActive ? 'w-6 bg-brand-600' : 'w-1.5 bg-slate-300 hover:bg-saffron-500'
                         }`}
                       />
                     );
@@ -406,12 +410,12 @@ export default function LandingHero({ onOpenAuth }) {
 
               {/* Subtle Narrow Left-to-Right Blend so Full Image Remains Crisp & Visible */}
               <div
-                className="hidden md:block absolute inset-y-0 left-0 w-12 lg:w-16 bg-gradient-to-r from-parchment-50 via-parchment-50/45 to-transparent z-10 pointer-events-none"
+                className="hidden md:block absolute inset-y-0 left-0 w-12 lg:w-16 bg-gradient-to-r from-stone-100/90 via-stone-100/45 to-transparent z-10 pointer-events-none"
                 aria-hidden="true"
               />
               {/* Subtle Top-to-Bottom Blend (Mobile) */}
               <div
-                className="md:hidden absolute inset-x-0 top-0 h-10 bg-gradient-to-b from-parchment-50/90 to-transparent z-10 pointer-events-none"
+                className="md:hidden absolute inset-x-0 top-0 h-10 bg-gradient-to-b from-stone-100/90 to-transparent z-10 pointer-events-none"
                 aria-hidden="true"
               />
 
