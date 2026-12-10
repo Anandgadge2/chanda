@@ -21,6 +21,9 @@ BigInt.prototype.toJSON = function () {
 
 const app = express();
 
+// Trust the first proxy hop (Vercel / reverse proxy) so req.ip and express-rate-limit work accurately
+app.set('trust proxy', 1);
+
 // Security HTTP headers
 app.use(
   helmet({
@@ -28,12 +31,18 @@ app.use(
   })
 );
 
+// Production-Ready CORS Handling (must run before rate limiters so OPTIONS preflights & 429s include CORS headers)
+const corsMiddleware = configureCors();
+app.use(corsMiddleware);
+app.options('*', corsMiddleware);
+
 // Rate limiter for authentication endpoints to prevent brute-force attacks
 const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
   max: 20, // 20 login attempts per window
   standardHeaders: true,
   legacyHeaders: false,
+  validate: { forwardedHeader: false },
   message: {
     success: false,
     error: 'खूप जास्त लॉगिन प्रयत्न. कृपया १५ मिनिटांनंतर पुन्हा प्रयत्न करा. (Too many login attempts. Try again after 15 minutes.)',
@@ -48,6 +57,7 @@ const reportsLimiter = rateLimit({
   max: 120, // 120 requests per minute per IP (generous for rapid UI interactions, protects Postgres pool)
   standardHeaders: true,
   legacyHeaders: false,
+  validate: { forwardedHeader: false },
   message: {
     success: false,
     error: 'अहवाल विनंत्यांची मर्यादा ओलांडली आहे. कृपया काही सेकंद थांबा. (Rate limit exceeded for reports. Please wait a moment.)',
@@ -55,11 +65,6 @@ const reportsLimiter = rateLimit({
 });
 app.use('/api/prapatra', reportsLimiter);
 app.use('/api/reports', reportsLimiter);
-
-// Production-Ready CORS Handling
-const corsMiddleware = configureCors();
-app.use(corsMiddleware);
-app.options('*', corsMiddleware);
 
 // Industry-standard HTTP request logging
 app.use(requestLogger);

@@ -9,11 +9,13 @@ import { logger } from '../utils/logger.js';
 export function configureCors() {
   // Built-in explicit whitelist of verified environments
   const baseWhitelist = [
-    'https://chandrapur.vercel.app', // Production Frontend
-    'https://chanda-eta.vercel.app', // Alternative Frontend
-    'http://localhost:3000',         // Local Next.js Frontend
-    'http://127.0.0.1:3000',         // Local IP
-    'http://localhost:3001',         // Secondary local dev port
+    'https://bhulekh.pugarch.in',     // Custom Production Frontend
+    'https://www.bhulekh.pugarch.in', // Custom Production Frontend (www)
+    'https://chandrapur.vercel.app',  // Production Frontend
+    'https://chanda-eta.vercel.app',  // Alternative Frontend
+    'http://localhost:3000',          // Local Next.js Frontend
+    'http://127.0.0.1:3000',          // Local IP
+    'http://localhost:3001',          // Secondary local dev port
   ];
 
   // Merge extra origins from CORS_ORIGIN or FRONTEND_URL env variables
@@ -49,7 +51,9 @@ export function configureCors() {
       // Block unauthorized origins
       const reason = `Strict CORS: Request from unauthorized origin '${origin}' was blocked. Allowed: [${allowedOrigins.join(', ')}]`;
       logger.warn(reason, 'SECURITY-CORS');
-      return callback(new Error(reason), false);
+      const err = new Error(reason);
+      err.status = 403;
+      return callback(err, false);
     },
     credentials: true,
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
