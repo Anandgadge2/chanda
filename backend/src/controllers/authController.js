@@ -10,8 +10,9 @@ import {
   buildUserAuthContext,
   userHasPermission,
   normalizeMobileNumber,
+  normalizeJurisdictionInput,
 } from '../services/rbacService.js';
-import { LEGACY_ROLE_TO_SLUG, CHANDRAPUR_SUBDIVISIONS } from '../config/permissions.js';
+import { LEGACY_ROLE_TO_SLUG, CHANDRAPUR_SUBDIVISIONS, mapRoleSlugToLegacyEnum } from '../config/permissions.js';
 
 const JWT_SECRET = process.env.JWT_SECRET || 'chandrapur-collectorate-secure-jwt-secret-key-2026';
 
@@ -204,22 +205,21 @@ export const selfRegister = async (req, res) => {
 
     // Normalize jurisdiction arrays according to role's jurisdictionScope
     const scope = targetRole.jurisdictionScope || 'TALUKA';
-    let talukas = Array.isArray(assignedTalukas)
-      ? [...new Set(assignedTalukas.map((t) => String(t).trim()).filter(Boolean))]
-      : [];
-    const circles = Array.isArray(assignedCircles)
-      ? [...new Set(assignedCircles.map((c) => String(c).trim()).filter(Boolean))]
-      : [];
-    const villages = Array.isArray(assignedVillages)
-      ? [...new Set(assignedVillages.map((v) => String(v).trim()).filter(Boolean))]
-      : [];
+    const {
+      subdivision: cleanSubdivision,
+      taluka: primaryTaluka,
+      assignedTalukas: talukas,
+      assignedCircles: circles,
+      assignedVillages: villages,
+    } = normalizeJurisdictionInput({
+      scope,
+      subdivision,
+      assignedTalukas,
+      assignedCircles,
+      assignedVillages,
+    });
 
-    if (scope === 'SUBDIVISION' && subdivision && talukas.length === 0) {
-      const subObj = CHANDRAPUR_SUBDIVISIONS.find((s) => s.id.toLowerCase() === String(subdivision).trim().toLowerCase());
-      if (subObj) talukas = [...subObj.talukas];
-    }
-
-    if (scope === 'SUBDIVISION' && !subdivision && talukas.length === 0) {
+    if (scope === 'SUBDIVISION' && !cleanSubdivision && talukas.length === 0) {
       return res.status(400).json({
         success: false,
         error: 'कृपया उपविभाग किंवा तालुके निवडा. (Please select your Sub-Division / Talukas)',
@@ -244,18 +244,6 @@ export const selfRegister = async (req, res) => {
       });
     }
 
-    const legacyEnumMap = {
-      superadmin: 'COLLECTOR',
-      admin: 'SUB_COLLECTOR',
-      sdo: 'SDO',
-      officer: 'TEHSILDAR',
-      naib_tahasildar: 'NAIB_TEHSILDAR',
-      circle_officer: 'CIRCLE_OFFICER',
-      talathi: 'TALATHI',
-      data_operator: 'TALATHI',
-      viewer: 'CITIZEN',
-    };
-
     const passwordHash = await bcrypt.hash(String(password), 12);
 
     const created = await prisma.user.create({
@@ -264,13 +252,13 @@ export const selfRegister = async (req, res) => {
         email: normalizedEmail,
         mobile: normalizedMobile,
         passwordHash,
-        role: legacyEnumMap[targetRole.slug] || 'TEHSILDAR',
+        role: mapRoleSlugToLegacyEnum(targetRole.slug),
         roleId: targetRole.id,
-        taluka: talukas[0] || null,
-        subdivision: subdivision ? String(subdivision).trim() : null,
-        assignedTalukas: scope === 'DISTRICT' ? [] : talukas,
-        assignedCircles: scope === 'DISTRICT' ? [] : circles,
-        assignedVillages: scope === 'DISTRICT' ? [] : villages,
+        taluka: primaryTaluka,
+        subdivision: cleanSubdivision,
+        assignedTalukas: talukas,
+        assignedCircles: circles,
+        assignedVillages: villages,
         designation: designation ? String(designation).trim() : (targetRole.nameMr || targetRole.name),
         isActive: false,
         approvalStatus: 'PENDING',

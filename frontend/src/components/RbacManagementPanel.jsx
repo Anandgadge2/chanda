@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import {
   Shield,
   Users,
@@ -64,6 +64,8 @@ function JurisdictionMappingFields({
   const [circles, setCircles] = useState([]);
   const [villages, setVillages] = useState([]);
   const [loadingGeo, setLoadingGeo] = useState(false);
+  const latestPropsRef = useRef({ assignedCircles, assignedVillages, onChange });
+  latestPropsRef.current = { assignedCircles, assignedVillages, onChange };
 
   useEffect(() => {
     api.prefetchGeoDirectory();
@@ -73,6 +75,10 @@ function JurisdictionMappingFields({
     if (effectiveTalukas.length === 0) {
       setCircles([]);
       setVillages([]);
+      const { assignedCircles: curC, assignedVillages: curV, onChange: emit } = latestPropsRef.current;
+      if (curC.length > 0 || curV.length > 0) {
+        emit({ assignedCircles: [], assignedVillages: [] });
+      }
       return;
     }
     let active = true;
@@ -84,8 +90,20 @@ function JurisdictionMappingFields({
           api.getTalukaVillages(effectiveTalukas),
         ]);
         if (!active) return;
-        setCircles(cRes?.circles || []);
-        setVillages(vRes?.villages || []);
+        const nextCircles = cRes?.circles || [];
+        const nextVillages = vRes?.villages || [];
+        setCircles(nextCircles);
+        setVillages(nextVillages);
+
+        // Prune stale circles/villages that do not belong to the newly selected talukas
+        const { assignedCircles: curC, assignedVillages: curV, onChange: emit } = latestPropsRef.current;
+        const validCircleNames = new Set(nextCircles.map((c) => c.revenueCircle));
+        const validVillageNames = new Set(nextVillages.map((v) => v.villageName));
+        const prunedCircles = curC.filter((c) => validCircleNames.has(c));
+        const prunedVillages = curV.filter((v) => validVillageNames.has(v));
+        if (prunedCircles.length !== curC.length || prunedVillages.length !== curV.length) {
+          emit({ assignedCircles: prunedCircles, assignedVillages: prunedVillages });
+        }
       } catch {
         if (active) {
           setCircles([]);
@@ -1500,7 +1518,7 @@ export default function RbacManagementPanel({ initialSection = 'roles' }) {
                 assignedCircles={newUserForm.assignedCircles}
                 assignedVillages={newUserForm.assignedVillages}
                 onChange={(patch) => setNewUserForm((prev) => ({ ...prev, ...patch }))}
-                disabled={false}
+                disabled={!isSuperadmin}
                 isMarathi={isMarathi}
               />
             </div>

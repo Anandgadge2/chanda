@@ -443,6 +443,25 @@ export const LEGACY_ROLE_TO_SLUG = {
 };
 
 /**
+ * Map dynamic role slugs back to legacy UserRole enum values for backward compatibility.
+ */
+export const SLUG_TO_LEGACY_ROLE = {
+  superadmin: 'COLLECTOR',
+  admin: 'SUB_COLLECTOR',
+  sdo: 'SDO',
+  officer: 'TEHSILDAR',
+  naib_tahasildar: 'NAIB_TEHSILDAR',
+  circle_officer: 'CIRCLE_OFFICER',
+  talathi: 'TALATHI',
+  data_operator: 'TALATHI',
+  viewer: 'CITIZEN',
+};
+
+export function mapRoleSlugToLegacyEnum(slug, fallback = 'TEHSILDAR') {
+  return SLUG_TO_LEGACY_ROLE[slug] || fallback;
+}
+
+/**
  * Extra per-user overrides for legacy seeded SDO/Tehsildar accounts so existing
  * quasi-judicial workflows remain intact after migration.
  */

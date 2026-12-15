@@ -10,8 +10,13 @@ import {
   slugifyRoleName,
   userHasPermission,
   normalizeMobileNumber,
+  normalizeJurisdictionInput,
 } from '../services/rbacService.js';
-import { ALL_PERMISSION_KEYS, VALID_JURISDICTION_SCOPES, CHANDRAPUR_SUBDIVISIONS } from '../config/permissions.js';
+import {
+  ALL_PERMISSION_KEYS,
+  VALID_JURISDICTION_SCOPES,
+  mapRoleSlugToLegacyEnum,
+} from '../config/permissions.js';
 
 const RBAC_CACHE_TTL_MS = 5 * 60 * 1000;
 const rbacCache = {
@@ -625,31 +630,28 @@ export const createUser = async (req, res) => {
       }
     }
 
-    const legacyEnumMap = {
-      superadmin: 'COLLECTOR',
-      admin: 'SUB_COLLECTOR',
-      sdo: 'SDO',
-      officer: 'TEHSILDAR',
-      naib_tahasildar: 'NAIB_TEHSILDAR',
-      circle_officer: 'CIRCLE_OFFICER',
-      talathi: 'TALATHI',
-      data_operator: 'TALATHI',
-      viewer: 'CITIZEN',
-    };
+    const hasJurisdictionPayload =
+      Boolean(subdivision) ||
+      Boolean(taluka) ||
+      (Array.isArray(assignedTalukas) && assignedTalukas.length > 0) ||
+      (Array.isArray(assignedCircles) && assignedCircles.length > 0) ||
+      (Array.isArray(assignedVillages) && assignedVillages.length > 0);
 
-    let talukasList = Array.isArray(assignedTalukas)
-      ? [...new Set(assignedTalukas.map((t) => String(t).trim()).filter(Boolean))]
-      : (taluka ? [String(taluka).trim()] : []);
-    if (targetRole.jurisdictionScope === 'SUBDIVISION' && subdivision && talukasList.length === 0) {
-      const subObj = CHANDRAPUR_SUBDIVISIONS.find((s) => s.id.toLowerCase() === String(subdivision).trim().toLowerCase());
-      if (subObj) talukasList = [...subObj.talukas];
+    if (!req.user.isWildcard && hasJurisdictionPayload) {
+      return res.status(403).json({
+        success: false,
+        error: 'तालुका/मंडळ/गाव कार्यक्षेत्र मॅपिंग केवळ सुपरअॅडमिन (जिल्हाधिकारी) करू शकतात. (Only Superadmin can assign jurisdiction mappings)',
+      });
     }
-    const circlesList = Array.isArray(assignedCircles)
-      ? [...new Set(assignedCircles.map((c) => String(c).trim()).filter(Boolean))]
-      : [];
-    const villagesList = Array.isArray(assignedVillages)
-      ? [...new Set(assignedVillages.map((v) => String(v).trim()).filter(Boolean))]
-      : [];
+
+    const normalizedJurisdiction = normalizeJurisdictionInput({
+      scope: targetRole.jurisdictionScope || 'TALUKA',
+      subdivision,
+      taluka,
+      assignedTalukas,
+      assignedCircles,
+      assignedVillages,
+    });
 
     const passwordHash = await bcrypt.hash(password, 12);
     const permsInDb = validOverrides.length > 0
@@ -670,13 +672,13 @@ export const createUser = async (req, res) => {
         email: normalizedEmail,
         mobile: normalizedMobile,
         passwordHash,
-        role: legacyEnumMap[targetRole.slug] || 'TEHSILDAR',
+        role: mapRoleSlugToLegacyEnum(targetRole.slug),
         roleId: targetRole.id,
-        taluka: talukasList[0] || (taluka ? String(taluka).trim() : null),
-        subdivision: subdivision ? String(subdivision).trim() : null,
-        assignedTalukas: talukasList,
-        assignedCircles: circlesList,
-        assignedVillages: villagesList,
+        taluka: normalizedJurisdiction.taluka,
+        subdivision: normalizedJurisdiction.subdivision,
+        assignedTalukas: normalizedJurisdiction.assignedTalukas,
+        assignedCircles: normalizedJurisdiction.assignedCircles,
+        assignedVillages: normalizedJurisdiction.assignedVillages,
         designation: designation ? String(designation).trim() : (targetRole.nameMr || targetRole.name),
         isActive: true,
         approvalStatus: 'APPROVED',
@@ -771,6 +773,7 @@ export const updateUser = async (req, res) => {
       !req.user.isWildcard &&
       (existing.approvalStatus === 'PENDING' ||
         approvalStatus !== undefined ||
+        taluka !== undefined ||
         subdivision !== undefined ||
         assignedTalukas !== undefined ||
         assignedCircles !== undefined ||
@@ -869,18 +872,14 @@ export const updateUser = async (req, res) => {
         }
       }
       updateData.roleId = targetRole.id;
-      const legacyEnumMap = {
-        superadmin: 'COLLECTOR',
-        admin: 'SUB_COLLECTOR',
-        sdo: 'SDO',
-        officer: 'TEHSILDAR',
-        naib_tahasildar: 'NAIB_TEHSILDAR',
-        circle_officer: 'CIRCLE_OFFICER',
-        talathi: 'TALATHI',
-        data_operator: 'TALATHI',
-        viewer: 'CITIZEN',
-      };
-      updateData.role = legacyEnumMap[targetRole.slug] || existing.role;
+      updateData.role = mapRoleSlugToLegacyEnum(targetRole.slug, existing.role);
+      if (targetRole.jurisdictionScope === 'DISTRICT') {
+        updateData.subdivision = null;
+        updateData.taluka = null;
+        updateData.assignedTalukas = [];
+        updateData.assignedCircles = [];
+        updateData.assignedVillages = [];
+      }
       shouldRevokeToken = true;
     }
 
@@ -1038,6 +1037,7 @@ export const approveUser = async (req, res) => {
       roleId,
       designation,
       subdivision,
+      taluka,
       assignedTalukas,
       assignedCircles,
       assignedVillages,
@@ -1057,19 +1057,7 @@ export const approveUser = async (req, res) => {
       tokenVersion: (existing.tokenVersion || 1) + 1,
     };
 
-    if (designation !== undefined) updateData.designation = designation ? String(designation).trim() : null;
-    if (subdivision !== undefined) updateData.subdivision = subdivision ? String(subdivision).trim() : null;
-    if (Array.isArray(assignedTalukas)) {
-      const cleanT = [...new Set(assignedTalukas.map((t) => String(t).trim()).filter(Boolean))];
-      updateData.assignedTalukas = cleanT;
-      updateData.taluka = cleanT[0] || null;
-    }
-    if (Array.isArray(assignedCircles)) {
-      updateData.assignedCircles = [...new Set(assignedCircles.map((c) => String(c).trim()).filter(Boolean))];
-    }
-    if (Array.isArray(assignedVillages)) {
-      updateData.assignedVillages = [...new Set(assignedVillages.map((v) => String(v).trim()).filter(Boolean))];
-    }
+    let effectiveScope = existing.roleRef?.jurisdictionScope || 'TALUKA';
 
     if (roleId && roleId !== existing.roleId) {
       const targetRole = await prisma.role.findUnique({ where: { id: roleId } });
@@ -1077,6 +1065,34 @@ export const approveUser = async (req, res) => {
         return res.status(400).json({ success: false, error: 'निवडलेली भूमिका अवैध किंवा निष्क्रिय आहे.' });
       }
       updateData.roleId = targetRole.id;
+      updateData.role = mapRoleSlugToLegacyEnum(targetRole.slug, existing.role);
+      effectiveScope = targetRole.jurisdictionScope || 'TALUKA';
+    }
+
+    if (designation !== undefined) updateData.designation = designation ? String(designation).trim() : null;
+    if (effectiveScope === 'DISTRICT') {
+      updateData.subdivision = null;
+      updateData.taluka = null;
+      updateData.assignedTalukas = [];
+      updateData.assignedCircles = [];
+      updateData.assignedVillages = [];
+    } else {
+      if (subdivision !== undefined) updateData.subdivision = subdivision ? String(subdivision).trim() : null;
+      if (Array.isArray(assignedTalukas)) {
+        const cleanT = [...new Set(assignedTalukas.map((t) => String(t).trim()).filter(Boolean))];
+        updateData.assignedTalukas = cleanT;
+        updateData.taluka = cleanT[0] || null;
+      } else if (taluka !== undefined) {
+        const cleanOne = taluka ? String(taluka).trim() : null;
+        updateData.taluka = cleanOne;
+        updateData.assignedTalukas = cleanOne ? [cleanOne] : [];
+      }
+      if (Array.isArray(assignedCircles)) {
+        updateData.assignedCircles = [...new Set(assignedCircles.map((c) => String(c).trim()).filter(Boolean))];
+      }
+      if (Array.isArray(assignedVillages)) {
+        updateData.assignedVillages = [...new Set(assignedVillages.map((v) => String(v).trim()).filter(Boolean))];
+      }
     }
 
     await prisma.user.update({ where: { id }, data: updateData });

@@ -213,6 +213,13 @@ export default function AuthModal({ isOpen, onClose }) {
     if (!isOpen || mode !== 'register' || selectedRegScope === 'DISTRICT' || talukasList.length === 0) {
       setAvailableCircles([]);
       setAvailableVillages([]);
+      if (talukasList.length === 0) {
+        setRegForm((prev) =>
+          prev.assignedCircles.length > 0 || prev.assignedVillages.length > 0
+            ? { ...prev, assignedCircles: [], assignedVillages: [] }
+            : prev
+        );
+      }
       return;
     }
     let active = true;
@@ -224,8 +231,24 @@ export default function AuthModal({ isOpen, onClose }) {
           api.getTalukaVillages(talukasList),
         ]);
         if (!active) return;
-        setAvailableCircles(circlesRes?.circles || []);
-        setAvailableVillages(villagesRes?.villages || []);
+        const nextCircles = circlesRes?.circles || [];
+        const nextVillages = villagesRes?.villages || [];
+        setAvailableCircles(nextCircles);
+        setAvailableVillages(nextVillages);
+
+        const validCircleNames = new Set(nextCircles.map((c) => c.revenueCircle));
+        const validVillageNames = new Set(nextVillages.map((v) => v.villageName));
+        setRegForm((prev) => {
+          const prunedCircles = prev.assignedCircles.filter((c) => validCircleNames.has(c));
+          const prunedVillages = prev.assignedVillages.filter((v) => validVillageNames.has(v));
+          if (
+            prunedCircles.length === prev.assignedCircles.length &&
+            prunedVillages.length === prev.assignedVillages.length
+          ) {
+            return prev;
+          }
+          return { ...prev, assignedCircles: prunedCircles, assignedVillages: prunedVillages };
+        });
       } catch {
         if (active) {
           setAvailableCircles([]);

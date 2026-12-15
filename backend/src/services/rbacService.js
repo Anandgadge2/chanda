@@ -5,6 +5,7 @@ import {
   DEFAULT_ROLES,
   LEGACY_ROLE_TO_SLUG,
   LEGACY_ROLE_DEFAULT_GRANTS,
+  CHANDRAPUR_SUBDIVISIONS,
 } from '../config/permissions.js';
 
 let initializedPromise = null;
@@ -413,6 +414,56 @@ export function getJurisdictionCacheKey(user) {
   const j = getUserJurisdiction(user);
   if (j.isDistrictWide) return 'ALL';
   return `T:${j.talukas.join(',')}|C:${j.circles.join(',')}|V:${j.villages.join(',')}`;
+}
+
+/**
+ * Normalize jurisdiction fields according to a role's jurisdictionScope.
+ * Clears sub-district fields when scope is DISTRICT and expands subdivision talukas if omitted.
+ */
+export function normalizeJurisdictionInput({
+  scope = 'TALUKA',
+  subdivision = null,
+  taluka = null,
+  assignedTalukas,
+  assignedCircles,
+  assignedVillages,
+} = {}) {
+  if (scope === 'DISTRICT') {
+    return {
+      subdivision: null,
+      taluka: null,
+      assignedTalukas: [],
+      assignedCircles: [],
+      assignedVillages: [],
+    };
+  }
+
+  let talukas = Array.isArray(assignedTalukas)
+    ? [...new Set(assignedTalukas.map((t) => String(t).trim()).filter(Boolean))]
+    : (taluka ? [String(taluka).trim()] : []);
+
+  const cleanSubdivision = subdivision ? String(subdivision).trim() : null;
+  if (scope === 'SUBDIVISION' && cleanSubdivision && talukas.length === 0) {
+    const subObj = CHANDRAPUR_SUBDIVISIONS.find(
+      (s) => s.id.toLowerCase() === cleanSubdivision.toLowerCase()
+    );
+    if (subObj) talukas = [...subObj.talukas];
+  }
+
+  const circles = Array.isArray(assignedCircles)
+    ? [...new Set(assignedCircles.map((c) => String(c).trim()).filter(Boolean))]
+    : [];
+  const villages = Array.isArray(assignedVillages)
+    ? [...new Set(assignedVillages.map((v) => String(v).trim()).filter(Boolean))]
+    : [];
+
+  return {
+    subdivision: cleanSubdivision,
+    taluka: talukas[0] || (taluka ? String(taluka).trim() : null),
+    assignedTalukas: talukas,
+    assignedCircles: circles,
+    assignedVillages: villages,
+  };
 }
 
 /**
