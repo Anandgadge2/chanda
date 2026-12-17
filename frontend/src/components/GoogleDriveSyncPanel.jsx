@@ -752,6 +752,20 @@ export default function GoogleDriveSyncPanel() {
                       </div>
                     </div>
                   )}
+
+                  {actionResult.details?.warnings?.length > 0 && (
+                    <div className="mt-2 p-2.5 rounded-lg bg-amber-50 border border-amber-200 text-amber-900 text-xs space-y-1">
+                      <p className="font-bold flex items-center gap-1.5">
+                        <AlertCircle className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+                        <span>{isMarathi ? 'स्वरूप चेतावणी (Format Warnings):' : 'Format Warnings:'}</span>
+                      </p>
+                      <ul className="list-disc list-inside space-y-0.5 text-[11px]">
+                        {actionResult.details.warnings.map((w, i) => (
+                          <li key={i}>{w}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
                 </div>
               )}
             </div>

@@ -244,7 +244,7 @@ export async function parsePrapatraBuffer(input, talukaOverride = '', originalFn
     }
     if (dataStartIdx !== -1) break;
   }
-  if (dataStartIdx === -1) dataStartIdx = searchStart + 1;
+  if (dataStartIdx === -1) dataStartIdx = Math.min(searchStart + 1, rawRows.length);
 
   // 4. Landmark Column Anchoring across all rows before dataStartIdx
   let colVillage = -1;
@@ -252,6 +252,13 @@ export async function parsePrapatraBuffer(input, talukaOverride = '', originalFn
   let colTenure = -1;
   let colOwner = -1;
   let colRights = -1;
+  const warnings = [];
+
+  if (numHeaderRowIdx === -1) {
+    warnings.push('१ ते ४६ तपासणी क्रमांकांची हेडर ओळ (Header Row) सापडली नाही.');
+  } else if (pointColMap.size < 10) {
+    warnings.push(`तपासणी क्रमांकांचे फक्त ${pointColMap.size} स्तंभ सापडले (अपेक्षित ४५/४६).`);
+  }
 
   // Filter out merged title banners (e.g. rows containing top-level instructions / banner headers)
   const headerRows = rawRows.slice(0, dataStartIdx).filter(row => {
@@ -259,36 +266,95 @@ export async function parsePrapatraBuffer(input, talukaOverride = '', originalFn
     return !(rowText.includes('तपासणी सुची') || rowText.includes('ते आजपर्यतच्या') || rowText.includes('माहिती भरावी') || rowText.includes('महसूल अधिकार'));
   });
 
-  for (let c = 0; c < Math.min(15, rawRows[0].length); c++) {
+  const maxHeaderCols = Math.min(
+    20,
+    headerRows.reduce((max, row) => Math.max(max, row.length), 0)
+  );
+
+  for (let c = 0; c < maxHeaderCols; c++) {
     const h = headerRows.map(row => String(row[c] || '').trim()).join(' ');
     if (colVillage === -1 && (h.includes('गावाचे नाव') || h.includes('गाव'))) colVillage = c;
-    if (colSurvey === -1 && ['सर्व्हे क्रमांक', 'स.नं', 'गट क्रमांक', 'गट क्र'].some(k => h.includes(k))) colSurvey = c;
-    if (colTenure === -1 && ['भोगवटदार वर्ग', 'भूधारणा', 'भुधारणा'].some(k => h.includes(k)) && !['बंदोबस्त', 'एकत्रिकरण', '7/12', '७/१२'].some(k => h.includes(k))) colTenure = c;
-    if (colOwner === -1 && ['भोगवटदाराचे नाव', 'खातेदाराचे नाव'].some(k => h.includes(k)) && !['बंदोबस्त', 'एकत्रिकरण', '7/12', '७/१२', 'सध्यस्थितीतील'].some(k => h.includes(k))) colOwner = c;
-    if (colRights === -1 && h.includes('इतर अधिकार') && !h.includes('अधिकार अभिलेख')) colRights = c;
+    if (
+      colSurvey === -1 &&
+      ['सर्व्हे क्रमांक', 'सर्व्हे क्र', 'स.नं', 'गट क्रमांक', 'गट क्र', 'गट नं', 'गट/सर्व्हे', 'survey', 'gat']
+        .some(k => h.toLowerCase().includes(k))
+    ) {
+      colSurvey = c;
+    }
+    if (
+      colTenure === -1 &&
+      ['भोगवटदार वर्ग', 'भोगवटादार वर्ग', 'भोगवटदार', 'भोगवटादार', 'भूधारणा', 'भुधारणा', 'tenure']
+        .some(k => h.toLowerCase().includes(k)) &&
+      !['बंदोबस्त', 'एकत्रिकरण', '7/12', '७/१२', 'नाव', 'नांव'].some(k => h.includes(k))
+    ) {
+      colTenure = c;
+    }
+    if (
+      colOwner === -1 &&
+      ['भोगवटदाराचे नाव', 'भोगवटादाराचे नाव', 'खातेदाराचे नाव', 'खातेदार']
+        .some(k => h.includes(k)) &&
+      !['बंदोबस्त', 'एकत्रिकरण', '7/12', '७/१२', 'सध्यस्थितीतील'].some(k => h.includes(k))
+    ) {
+      colOwner = c;
+    }
+    if (
+      colRights === -1 &&
+      (h.includes('इतर अधिकार') || h.includes('इतर हक्क') || h.toLowerCase().includes('other rights')) &&
+      !h.includes('अधिकार अभिलेख')
+    ) {
+      colRights = c;
+    }
   }
 
   // Defensive defaults matching standard Prapatra format (Col B=1, Col C=2, Col F=5, Col G=6, Col H=7)
   if (colVillage === -1) colVillage = 1;
-  if (colSurvey === -1) colSurvey = 2;
-  if (colTenure === -1) colTenure = 5;
-  if (colOwner === -1) colOwner = 6;
-  if (colRights === -1) colRights = 7;
-
-  // 5. Dynamic Area Columns Identification
-  const areaColIndices = [];
-  for (let c = colSurvey + 1; c < colTenure; c++) {
-    areaColIndices.push(c);
+  if (colSurvey === -1) {
+    colSurvey = 2;
+    warnings.push('सर्व्हे/गट क्रमांक स्तंभ हेडर ओळखता आला नाही; डीफॉल्ट स्तंभ C वापरला.');
   }
+  if (colTenure === -1) {
+    // Infer end of area columns if area headers exist after colSurvey
+    let lastAreaCol = colSurvey;
+    for (let c = colSurvey + 1; c < Math.min(colSurvey + 5, maxHeaderCols); c++) {
+      const h = headerRows.map(row => String(row[c] || '').trim()).join(' ').toLowerCase();
+      if (['क्षेत्र', 'कृषक', 'अकृषक', 'पोटखराबा', 'हे.आर', 'चौ.मी', 'area'].some(k => h.includes(k))) {
+        lastAreaCol = c;
+      }
+    }
+    colTenure = lastAreaCol > colSurvey ? lastAreaCol + 1 : 5;
+    warnings.push('भोगवटादार वर्ग स्तंभ हेडर ओळखता आला नाही; डीफॉल्ट स्तंभ वापरला.');
+  }
+  if (colOwner === -1) colOwner = Math.max(colTenure + 1, 6);
+  if (colRights === -1) colRights = Math.max(colOwner + 1, 7);
+
+  // 5. Dynamic Area Columns Identification (filtering out non-area spacer/hissa columns)
+  const rawAreaSpan = [];
+  for (let c = colSurvey + 1; c < colTenure; c++) {
+    rawAreaSpan.push(c);
+  }
+
+  const areaColIndices = rawAreaSpan.filter((c) => {
+    const h = headerRows.map(row => String(row[c] || '').trim()).join(' ').toLowerCase();
+    if (['हिस्सा', 'hissa', 'कोड', 'code'].some(k => h.includes(k))) return false;
+    return true;
+  });
+
+  // If there are labeled area columns and blank spacer columns in between, drop blank spacers
+  const labeledAreaCols = areaColIndices.filter((c) => {
+    const h = headerRows.map(row => String(row[c] || '').trim()).join(' ').toLowerCase();
+    return ['क्षेत्र', 'कृषक', 'अकृषक', 'पोटखराबा', 'हे.आर', 'चौ.मी', 'आर', 'area'].some(k => h.includes(k));
+  });
+  const effectiveAreaCols = labeledAreaCols.length > 0 ? labeledAreaCols : areaColIndices;
 
   let colAgri = -1;
   let colNa = -1;
   let colPot = -1;
   let colSingleArea = -1;
 
-  for (let subR = 0; subR < dataStartIdx; subR++) {
+  for (let subR = 0; subR < Math.min(dataStartIdx, rawRows.length); subR++) {
+    if (!rawRows[subR]) continue;
     const subRowVals = rawRows[subR].map(x => String(x || '').trim());
-    for (const cIdx of areaColIndices) {
+    for (const cIdx of effectiveAreaCols) {
       if (cIdx < subRowVals.length) {
         const cellText = subRowVals[cIdx];
         if (cellText.includes('अकृषक')) {
@@ -302,15 +368,19 @@ export async function parsePrapatraBuffer(input, talukaOverride = '', originalFn
     }
   }
 
-  if (areaColIndices.length === 2 && colAgri === -1 && colNa === -1) {
-    colAgri = areaColIndices[0];
-    colNa = areaColIndices[1];
-  } else if (areaColIndices.length === 1) {
-    colSingleArea = areaColIndices[0];
-  } else if (areaColIndices.length >= 3 && colAgri === -1) {
-    colAgri = areaColIndices[0];
-    colNa = areaColIndices[1];
-    colPot = areaColIndices[2];
+  if (effectiveAreaCols.length === 0) {
+    warnings.push('सर्व्हे क्रमांक आणि भोगवटादार वर्ग यामध्ये क्षेत्र स्तंभ सापडला नाही.');
+  } else if (effectiveAreaCols.length === 1) {
+    colSingleArea = effectiveAreaCols[0];
+  } else if (effectiveAreaCols.length === 2 && colAgri === -1 && colNa === -1) {
+    colAgri = effectiveAreaCols[0];
+    colNa = effectiveAreaCols[1];
+  } else if (effectiveAreaCols.length >= 3 && colAgri === -1 && colNa === -1) {
+    colAgri = effectiveAreaCols[0];
+    colNa = effectiveAreaCols[1];
+    colPot = effectiveAreaCols[2];
+  } else if (colAgri !== -1 && colNa === -1 && effectiveAreaCols.length === 1) {
+    colSingleArea = colAgri;
   }
 
   const hasDualArea = (colAgri !== -1 && colNa !== -1);
@@ -521,8 +591,9 @@ export async function parsePrapatraBuffer(input, talukaOverride = '', originalFn
     taluka: talukaOverride,
     sheetCount: allSheetNames.length,
     sheetNames: allSheetNames,
-    detectedLayout: hasDualArea ? 'dual_area' : (areaColIndices.length > 2 ? 'multi_area' : 'single_area'),
-    areaColumnsCount: areaColIndices.length,
+    detectedLayout: hasDualArea ? 'dual_area' : (effectiveAreaCols.length > 2 ? 'multi_area' : 'single_area'),
+    areaColumnsCount: effectiveAreaCols.length,
+    warnings,
     stats: vStats,
     parcels,
     uniqueGatNumbers: uniqueGats

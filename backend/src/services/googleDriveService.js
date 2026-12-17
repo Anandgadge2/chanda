@@ -97,41 +97,105 @@ export async function testDriveConnection(rootFolderId = ROOT_FOLDER_ID) {
   };
 }
 
+const FOLDER_MIME = 'application/vnd.google-apps.folder';
+const SPREADSHEET_MIME = 'application/vnd.google-apps.spreadsheet';
+
+export function normalizeTalukaName(taluka) {
+  const cleaned = String(taluka || '')
+    .replace(/[\u200B-\u200D\uFEFF]/g, '')
+    .trim();
+  return TALUKA_ALIASES[cleaned.toLowerCase()] || cleaned;
+}
+
+function isSpreadsheetFile(item) {
+  if (!item || item.mimeType === FOLDER_MIME) return false;
+  if (item.mimeType === SPREADSHEET_MIME) return true;
+  if (item.mimeType === 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet') return true;
+  if (item.mimeType === 'application/vnd.ms-excel') return true;
+  return /\.(xlsx|xls)$/i.test(item.name || '');
+}
+
+async function listAllDriveChildren(drive, folderId, fields = 'nextPageToken, files(id, name, mimeType, modifiedTime, size)') {
+  const items = [];
+  let pageToken = undefined;
+  do {
+    const res = await drive.files.list({
+      q: `'${folderId}' in parents and trashed = false`,
+      fields,
+      pageSize: 200,
+      pageToken
+    });
+    if (res.data?.files?.length) {
+      items.push(...res.data.files);
+    }
+    pageToken = res.data?.nextPageToken;
+  } while (pageToken);
+  return items;
+}
+
 /**
  * Recursively scans Google Drive folder hierarchy:
- * Root -> Talukas -> Optional Circles -> Village Excel Sheets
+ * Root -> Talukas -> Optional Circles (including nested subfolders) -> Village Excel/Sheet files
  */
 export async function scanDriveHierarchy(rootFolderId = ROOT_FOLDER_ID) {
   const { drive } = getDriveClient();
 
   // 1. Fetch all direct items in root (Taluka folders)
-  const rootItemsRes = await drive.files.list({
-    q: `'${rootFolderId}' in parents and trashed = false`,
-    fields: 'files(id, name, mimeType, modifiedTime)',
-    pageSize: 100
-  });
+  const rootItems = await listAllDriveChildren(
+    drive,
+    rootFolderId,
+    'nextPageToken, files(id, name, mimeType, modifiedTime)'
+  );
 
   const talukas = [];
   const flatFiles = [];
+  const skippedItems = [];
 
-  for (const talukaItem of rootItemsRes.data.files || []) {
-    if (talukaItem.mimeType !== 'application/vnd.google-apps.folder') {
-      // Direct file in root
-      flatFiles.push({
-        fileId: talukaItem.id,
-        fileName: talukaItem.name,
-        taluka: 'District',
-        circle: null,
-        mimeType: talukaItem.mimeType,
-        modifiedTime: talukaItem.modifiedTime
-      });
+  const collectFolderSpreadsheets = async (folderId, canonicalTaluka, circleName) => {
+    const children = await listAllDriveChildren(drive, folderId);
+    const collected = [];
+    for (const item of children) {
+      if (item.mimeType === FOLDER_MIME) {
+        const nested = await collectFolderSpreadsheets(item.id, canonicalTaluka, circleName);
+        collected.push(...nested);
+      } else if (isSpreadsheetFile(item)) {
+        const villageName = cleanVillageName(item.name.replace(/\.(xlsx|xls)$/i, ''));
+        const fileInfo = {
+          fileId: item.id,
+          fileName: item.name,
+          villageName,
+          taluka: canonicalTaluka,
+          circle: circleName,
+          mimeType: item.mimeType,
+          size: item.size ? Number(item.size) : null,
+          modifiedTime: item.modifiedTime
+        };
+        collected.push(fileInfo);
+      } else {
+        skippedItems.push({ fileId: item.id, fileName: item.name, mimeType: item.mimeType, taluka: canonicalTaluka, circle: circleName });
+      }
+    }
+    return collected;
+  };
+
+  for (const talukaItem of rootItems) {
+    if (talukaItem.mimeType !== FOLDER_MIME) {
+      if (isSpreadsheetFile(talukaItem)) {
+        flatFiles.push({
+          fileId: talukaItem.id,
+          fileName: talukaItem.name,
+          villageName: cleanVillageName(talukaItem.name.replace(/\.(xlsx|xls)$/i, '')),
+          taluka: 'District',
+          circle: null,
+          mimeType: talukaItem.mimeType,
+          modifiedTime: talukaItem.modifiedTime
+        });
+      }
       continue;
     }
 
     const rawTalukaName = talukaItem.name.trim();
-    const cleanTalukaStr = rawTalukaName.replace(/[\u200B-\u200D\uFEFF]/g, '').trim();
-    // Resolve canonical English & Marathi Taluka name
-    const canonicalTaluka = TALUKA_ALIASES[cleanTalukaStr.toLowerCase()] || cleanTalukaStr;
+    const canonicalTaluka = normalizeTalukaName(rawTalukaName);
 
     const talukaEntry = {
       folderId: talukaItem.id,
@@ -142,47 +206,22 @@ export async function scanDriveHierarchy(rootFolderId = ROOT_FOLDER_ID) {
     };
 
     // 2. Fetch children of Taluka folder
-    const talukaChildrenRes = await drive.files.list({
-      q: `'${talukaItem.id}' in parents and trashed = false`,
-      fields: 'files(id, name, mimeType, modifiedTime, size)',
-      pageSize: 300
-    });
+    const talukaChildren = await listAllDriveChildren(drive, talukaItem.id);
 
-    for (const child of talukaChildrenRes.data.files || []) {
-      if (child.mimeType === 'application/vnd.google-apps.folder') {
-        // Circle / Subfolder found
-        const circleEntry = {
+    for (const child of talukaChildren) {
+      if (child.mimeType === FOLDER_MIME) {
+        // Circle / Subfolder found (supports nested subfolders inside Circle)
+        const circleName = child.name.trim();
+        const circleFiles = await collectFolderSpreadsheets(child.id, canonicalTaluka, circleName);
+        talukaEntry.circles.push({
           folderId: child.id,
-          name: child.name.trim(),
-          files: []
-        };
-
-        const circleFilesRes = await drive.files.list({
-          q: `'${child.id}' in parents and trashed = false`,
-          fields: 'files(id, name, mimeType, modifiedTime, size)',
-          pageSize: 200
+          name: circleName,
+          files: circleFiles
         });
-
-        for (const cf of circleFilesRes.data.files || []) {
-          const villageName = cleanVillageName(cf.name.replace(/\.xlsx$/i, ''));
-          const fileInfo = {
-            fileId: cf.id,
-            fileName: cf.name,
-            villageName,
-            taluka: canonicalTaluka,
-            circle: child.name.trim(),
-            mimeType: cf.mimeType,
-            size: cf.size ? Number(cf.size) : null,
-            modifiedTime: cf.modifiedTime
-          };
-          circleEntry.files.push(fileInfo);
-          flatFiles.push(fileInfo);
-        }
-
-        talukaEntry.circles.push(circleEntry);
-      } else {
+        flatFiles.push(...circleFiles);
+      } else if (isSpreadsheetFile(child)) {
         // Direct Village file inside Taluka folder
-        const villageName = cleanVillageName(child.name.replace(/\.xlsx$/i, ''));
+        const villageName = cleanVillageName(child.name.replace(/\.(xlsx|xls)$/i, ''));
         const fileInfo = {
           fileId: child.id,
           fileName: child.name,
@@ -195,6 +234,8 @@ export async function scanDriveHierarchy(rootFolderId = ROOT_FOLDER_ID) {
         };
         talukaEntry.files.push(fileInfo);
         flatFiles.push(fileInfo);
+      } else {
+        skippedItems.push({ fileId: child.id, fileName: child.name, mimeType: child.mimeType, taluka: canonicalTaluka, circle: null });
       }
     }
 
@@ -205,6 +246,8 @@ export async function scanDriveHierarchy(rootFolderId = ROOT_FOLDER_ID) {
     rootFolderId,
     totalTalukas: talukas.length,
     totalFiles: flatFiles.length,
+    skippedCount: skippedItems.length,
+    skippedItems,
     talukas,
     flatFiles
   };
@@ -263,7 +306,7 @@ export async function updateDriveFileBuffer(fileId, buffer, mimeType = 'applicat
  */
 export async function pullVillageFromDrive({ fileId, mimeType, taluka, villageName, circle }) {
   const buffer = await downloadDriveFileBuffer(fileId, mimeType);
-  const targetTaluka = TALUKA_ALIASES[String(taluka || '').toLowerCase()] || taluka || 'Chandrapur';
+  const targetTaluka = normalizeTalukaName(taluka) || 'Chandrapur';
   const targetVillage = cleanVillageName(villageName || 'Unspecified');
 
   // Parse using existing pure JS Prapatra & Parcel parser
@@ -289,6 +332,9 @@ export async function pullVillageFromDrive({ fileId, mimeType, taluka, villageNa
     villageName: targetVillage,
     circle: circle || null,
     totalRecords: parseResult.parcels.length,
+    detectedLayout: parseResult.detectedLayout,
+    areaColumnsCount: parseResult.areaColumnsCount,
+    warnings: parseResult.warnings || [],
     syncResult
   };
 }
@@ -297,7 +343,7 @@ export async function pullVillageFromDrive({ fileId, mimeType, taluka, villageNa
  * On-Demand Push: Reads portal database parcels for a village and updates the Google Drive Excel file
  */
 export async function pushPortalVillageToDrive({ fileId, mimeType, taluka, villageName }) {
-  const targetTaluka = TALUKA_ALIASES[String(taluka || '').toLowerCase()] || taluka;
+  const targetTaluka = normalizeTalukaName(taluka);
   const targetVillage = cleanVillageName(villageName);
 
   // 1. Fetch current parcels from DB
