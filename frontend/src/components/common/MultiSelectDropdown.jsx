@@ -1,6 +1,7 @@
 'use client';
 
-import { useState, useRef, useEffect, useMemo } from 'react';
+import { useState, useRef, useEffect, useMemo, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import { ChevronDown, Search, Check, X } from 'lucide-react';
 
 /**
@@ -28,12 +29,53 @@ export default function MultiSelectDropdown({
 }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
+  const [dropdownStyle, setDropdownStyle] = useState(null);
   const containerRef = useRef(null);
+  const dropdownRef = useRef(null);
   const searchInputRef = useRef(null);
+
+  const updatePosition = useCallback(() => {
+    if (!containerRef.current) return;
+    const rect = containerRef.current.getBoundingClientRect();
+    const viewportWidth = window.innerWidth;
+    const viewportHeight = window.innerHeight;
+    const width = Math.min(Math.max(rect.width, 240), viewportWidth - 16);
+    const left = Math.max(8, Math.min(rect.left, viewportWidth - width - 8));
+    const spaceBelow = viewportHeight - rect.bottom - 12;
+    const spaceAbove = rect.top - 12;
+    const openUpward = spaceBelow < 200 && spaceAbove > spaceBelow;
+    const maxHeight = Math.min(320, Math.max(160, openUpward ? spaceAbove : spaceBelow));
+
+    setDropdownStyle({
+      position: 'fixed',
+      left,
+      width,
+      maxHeight,
+      ...(openUpward
+        ? { bottom: viewportHeight - rect.top + 6 }
+        : { top: rect.bottom + 6 }),
+    });
+  }, []);
+
+  useEffect(() => {
+    if (!open) {
+      setDropdownStyle(null);
+      return;
+    }
+    updatePosition();
+    window.addEventListener('resize', updatePosition, { passive: true });
+    window.addEventListener('scroll', updatePosition, { passive: true, capture: true });
+    return () => {
+      window.removeEventListener('resize', updatePosition);
+      window.removeEventListener('scroll', updatePosition, { capture: true });
+    };
+  }, [open, updatePosition]);
 
   useEffect(() => {
     const handleOutsideClick = (e) => {
-      if (containerRef.current && !containerRef.current.contains(e.target)) {
+      const clickedInContainer = containerRef.current && containerRef.current.contains(e.target);
+      const clickedInDropdown = dropdownRef.current && dropdownRef.current.contains(e.target);
+      if (!clickedInContainer && !clickedInDropdown) {
         setOpen(false);
       }
     };
@@ -150,10 +192,14 @@ export default function MultiSelectDropdown({
           </div>
         </button>
 
-        {open && (
-          <div className="absolute z-50 left-0 right-0 mt-1.5 bg-white border border-slate-200 rounded-xl shadow-xl overflow-hidden animate-in fade-in duration-100">
+        {open && dropdownStyle && typeof document !== 'undefined' && createPortal(
+          <div
+            ref={dropdownRef}
+            style={dropdownStyle}
+            className="z-[9999] bg-white border border-slate-200 rounded-xl shadow-xl flex flex-col overflow-hidden animate-in fade-in duration-100"
+          >
             {/* Search Bar */}
-            <div className="p-2 border-b border-slate-100 bg-slate-50/70 space-y-1.5">
+            <div className="p-2 border-b border-slate-100 bg-slate-50/70 space-y-1.5 shrink-0">
               <div className="relative">
                 <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
@@ -193,7 +239,7 @@ export default function MultiSelectDropdown({
             </div>
 
             {/* Option List */}
-            <div className="max-h-52 overflow-y-auto divide-y divide-slate-50 p-1">
+            <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain divide-y divide-slate-50 p-1">
               {loading && options.length === 0 ? (
                 <div className="py-4 text-center text-xs text-slate-400">{loadingText}</div>
               ) : filteredOptions.length === 0 ? (
@@ -234,7 +280,8 @@ export default function MultiSelectDropdown({
                 })
               )}
             </div>
-          </div>
+          </div>,
+          document.body
         )}
       </div>
 

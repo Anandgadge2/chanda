@@ -2769,7 +2769,7 @@ export default function ReportsPage() {
         {/* =========================================================
             PRO INTEGRATED FILTER & SELECTION SUITE (COMPACT SINGLE CARD)
         ========================================================= */}
-        <div className="relative z-30 bg-white border border-slate-200/90 rounded-xl p-2 sm:p-2.5 shadow-xs space-y-1.5">
+        <div className="relative z-40 bg-white border border-slate-200/90 rounded-xl p-2 sm:p-2.5 shadow-xs space-y-1.5">
           {/* Mobile Filter Toggle */}
           <div className="md:hidden flex items-center justify-between gap-2">
             <button

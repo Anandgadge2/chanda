@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useState, useRef, useEffect, useMemo } from 'react';
+import React, { useState, useRef, useEffect, useMemo, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import { Search, ChevronDown, Check, X } from 'lucide-react';
 import { useTranslation } from './LanguageContext';
 
@@ -34,7 +35,7 @@ export default function SearchableSelect({
   const [isOpen, setIsOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   const [highlightedIndex, setHighlightedIndex] = useState(-1);
-  const [dropdownAlign, setDropdownAlign] = useState(align);
+  const [dropdownStyle, setDropdownStyle] = useState(null);
   const containerRef = useRef(null);
   const dropdownRef = useRef(null);
   const searchInputRef = useRef(null);
@@ -115,40 +116,71 @@ export default function SearchableSelect({
     });
   }, [filteredOptions]);
 
-  // Smart Viewport Collision Detection for Dropdown Alignment (Avoids right screen overflow)
+  // Compute fixed portal coordinates with viewport collision & flip detection
+  const updatePosition = useCallback(() => {
+    if (!containerRef.current) return;
+    const rect = containerRef.current.getBoundingClientRect();
+    const viewportWidth = window.innerWidth;
+    const viewportHeight = window.innerHeight;
+    const baseWidth =
+      viewportWidth >= 768
+        ? 480
+        : viewportWidth >= 640
+        ? 420
+        : Math.min(320, viewportWidth - 32);
+    const dropdownWidth = Math.min(
+      Math.max(rect.width, baseWidth),
+      Math.min(600, viewportWidth - 24)
+    );
+
+    let left = align === 'right' ? rect.right - dropdownWidth : rect.left;
+    if (align === 'right' && left < 8 && rect.left + dropdownWidth <= viewportWidth - 8) {
+      left = rect.left;
+    } else if (align !== 'right' && left + dropdownWidth > viewportWidth - 8 && rect.right - dropdownWidth >= 8) {
+      left = rect.right - dropdownWidth;
+    }
+    left = Math.max(8, Math.min(left, viewportWidth - dropdownWidth - 8));
+
+    const spaceBelow = viewportHeight - rect.bottom - 12;
+    const spaceAbove = rect.top - 12;
+    const openUpward = spaceBelow < 220 && spaceAbove > spaceBelow;
+    const maxHeight = Math.min(
+      360,
+      Math.max(160, openUpward ? spaceAbove : spaceBelow)
+    );
+
+    setDropdownStyle({
+      position: 'fixed',
+      left,
+      width: dropdownWidth,
+      maxHeight,
+      ...(openUpward
+        ? { bottom: viewportHeight - rect.top + 8 }
+        : { top: rect.bottom + 8 })
+    });
+  }, [align]);
+
   useEffect(() => {
-    if (!isOpen || !containerRef.current) return;
+    if (!isOpen) {
+      setDropdownStyle(null);
+      return;
+    }
 
-    const updateAlignment = () => {
-      if (!containerRef.current) return;
-      const rect = containerRef.current.getBoundingClientRect();
-      const viewportWidth = window.innerWidth;
-      const dropdownWidth = viewportWidth >= 768 ? 480 : viewportWidth >= 640 ? 420 : Math.min(320, viewportWidth - 32);
-
-      if (align === 'right') {
-        if (rect.right - dropdownWidth < 8 && rect.left + dropdownWidth <= viewportWidth - 8) {
-          setDropdownAlign('left');
-        } else {
-          setDropdownAlign('right');
-        }
-      } else {
-        if (rect.left + dropdownWidth > viewportWidth - 8 && rect.right - dropdownWidth >= 8) {
-          setDropdownAlign('right');
-        } else {
-          setDropdownAlign('left');
-        }
-      }
+    updatePosition();
+    window.addEventListener('resize', updatePosition, { passive: true });
+    window.addEventListener('scroll', updatePosition, { passive: true, capture: true });
+    return () => {
+      window.removeEventListener('resize', updatePosition);
+      window.removeEventListener('scroll', updatePosition, { capture: true });
     };
+  }, [isOpen, updatePosition]);
 
-    updateAlignment();
-    window.addEventListener('resize', updateAlignment, { passive: true });
-    return () => window.removeEventListener('resize', updateAlignment);
-  }, [isOpen, align]);
-
-  // Close dropdown on outside click
+  // Close dropdown on outside click (accounting for portaled dropdown)
   useEffect(() => {
     function handleClickOutside(event) {
-      if (containerRef.current && !containerRef.current.contains(event.target)) {
+      const clickedInContainer = containerRef.current && containerRef.current.contains(event.target);
+      const clickedInDropdown = dropdownRef.current && dropdownRef.current.contains(event.target);
+      if (!clickedInContainer && !clickedInDropdown) {
         setIsOpen(false);
         setSearchTerm('');
       }
@@ -319,13 +351,12 @@ export default function SearchableSelect({
         </div>
       </button>
 
-      {/* Floating Dropdown Popover */}
-      {isOpen && (
+      {/* Floating Dropdown Popover (Portaled to body to avoid z-index & overflow clipping) */}
+      {isOpen && dropdownStyle && typeof document !== 'undefined' && createPortal(
         <div
           ref={dropdownRef}
-          className={`absolute ${
-            dropdownAlign === 'right' ? 'right-0' : 'left-0'
-          } mt-2 w-full min-w-[min(280px,calc(100vw-2rem))] sm:min-w-[min(420px,calc(100vw-2rem))] md:min-w-[min(480px,calc(100vw-2rem))] max-w-[min(600px,calc(100vw-1.5rem))] bg-white border border-slate-200 rounded-2xl shadow-2xl shadow-slate-900/15 z-[100] flex flex-col max-h-[360px] overflow-hidden animate-in fade-in zoom-in-95 duration-150 ${dropdownClassName}`}
+          style={dropdownStyle}
+          className={`bg-white border border-slate-200 rounded-2xl shadow-2xl shadow-slate-900/15 z-[9999] flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-150 ${dropdownClassName}`}
         >
           {/* Fixed Search Header */}
           <div className="p-3 border-b border-slate-100 bg-slate-50 shrink-0">
@@ -454,7 +485,8 @@ export default function SearchableSelect({
               })
             )}
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   );
