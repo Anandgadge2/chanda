@@ -115,12 +115,24 @@ const SUB_TYPE_NAMES = [
 ];
 
 /**
- * Main Pure-JS Parser
- * @param {string|Buffer} input - File path or Buffer
- * @param {string} talukaOverride - e.g. "Korpana"
- * @param {string} originalFname - e.g. "हिरापुर साजा हिरापुर .xlsx"
+ * Validates that a Buffer is a valid .xlsx (ZIP) archive and extracts rawRows
+ * in an isolated scope so the ExcelJS Workbook can be garbage-collected immediately.
  */
-export async function parsePrapatraBuffer(input, talukaOverride = '', originalFname = '', sheetNameOverride = '') {
+async function loadRawRowsFromWorkbook(input, sheetNameOverride = '') {
+  if (Buffer.isBuffer(input)) {
+    if (input.length < 4) {
+      throw new Error('एक्सेल फाईल रिकामी किंवा अपूर्ण आहे (Empty or incomplete file).');
+    }
+    // Legacy .xls (OLE2 Compound Document: D0 CF 11 E0)
+    if (input[0] === 0xd0 && input[1] === 0xcf && input[2] === 0x11 && input[3] === 0xe0) {
+      throw new Error('जुनी .xls फाईल फॉरमॅट समर्थित नाही; कृपया ती .xlsx मध्ये रूपांतरित करा (Legacy .xls format is not supported, convert to .xlsx).');
+    }
+    // Valid .xlsx is a ZIP archive starting with 'PK' (0x50 0x4B)
+    if (input[0] !== 0x50 || input[1] !== 0x4b) {
+      throw new Error('अवैध किंवा खराब झालेली .xlsx फाईल (Not a valid .xlsx Excel archive).');
+    }
+  }
+
   const wb = new ExcelJS.Workbook();
   if (Buffer.isBuffer(input)) {
     await wb.xlsx.load(input);
@@ -147,18 +159,30 @@ export async function parsePrapatraBuffer(input, talukaOverride = '', originalFn
     }
   }
 
-  // Convert worksheet rows to array of cell value arrays (1-based index in ExcelJS)
   const rawRows = [];
-  targetSheet.eachRow({ includeEmpty: true }, (row, rowNumber) => {
-    // row.values is 1-based (row.values[1] is col A)
+  const MAX_ROWS = 50000;
+  targetSheet.eachRow({ includeEmpty: false }, (row, rowNumber) => {
+    if (rowNumber > MAX_ROWS || !row.hasValues) return;
+
+    // Pad with null rows if there were empty rows in between so row indices stay aligned
+    while (rawRows.length < rowNumber - 1) {
+      rawRows.push([]);
+    }
+
+    const rowValues = row.values || [];
+    const maxCol = Math.min(60, rowValues.length - 1);
     const rowVals = [];
     for (let c = 1; c <= 60; c++) {
-      const cell = row.getCell(c);
-      let cellVal = cell.value;
+      if (c > maxCol || rowValues[c] === undefined || rowValues[c] === null) {
+        rowVals.push(null);
+        continue;
+      }
+      let cellVal = rowValues[c];
       if (cellVal && typeof cellVal === 'object') {
         if (cellVal instanceof Date) {
           const m = cellVal.getMonth() + 1;
           const d = cellVal.getDate();
+          const cell = row.getCell(c);
           const numFmt = String(cell.numFmt || '').toLowerCase();
           if (numFmt.includes('m/d')) {
             cellVal = `${m}/${d}`;
@@ -179,6 +203,21 @@ export async function parsePrapatraBuffer(input, talukaOverride = '', originalFn
     }
     rawRows.push(rowVals);
   });
+
+  // Explicitly release workbook references before returning
+  wb.worksheets.length = 0;
+
+  return { rawRows, allSheetNames };
+}
+
+/**
+ * Main Pure-JS Parser
+ * @param {string|Buffer} input - File path or Buffer
+ * @param {string} talukaOverride - e.g. "Korpana"
+ * @param {string} originalFname - e.g. "हिरापुर साजा हिरापुर .xlsx"
+ */
+export async function parsePrapatraBuffer(input, talukaOverride = '', originalFname = '', sheetNameOverride = '') {
+  const { rawRows, allSheetNames } = await loadRawRowsFromWorkbook(input, sheetNameOverride);
 
   if (rawRows.length === 0) {
     return {

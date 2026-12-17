@@ -55,6 +55,11 @@ function formatSyncError(rawMsg, isMarathi) {
       ? 'शीटमध्ये डुप्लिकेट गट क्रमांक आढळले.'
       : 'Duplicate parcel/record entries found in this sheet.';
   }
+  if (lower.includes('.xls') || lower.includes('central directory') || lower.includes('zip') || lower.includes('archive')) {
+    return isMarathi
+      ? 'ही फाईल वैध .xlsx फॉरमॅटमध्ये नाही (जुनी .xls किंवा खराब फाईल). कृपया .xlsx मध्ये सेव्ह करा.'
+      : 'File is not a valid .xlsx Excel archive (legacy .xls or corrupted file).';
+  }
   if (lower.includes('format') || lower.includes('parse') || lower.includes('header') || lower.includes('worksheet')) {
     return isMarathi
       ? 'एक्सेल शीटचे स्वरूप किंवा कॉलम हेडर्स योग्य नाहीत.'
