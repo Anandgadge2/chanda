@@ -1,6 +1,7 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
+import gsap from 'gsap';
 import {
   HardDrive,
   RefreshCw,
@@ -17,11 +18,15 @@ import {
   ArrowRightLeft,
   Columns,
   Table,
-  Layers
+  Square,
+  CheckSquare
 } from 'lucide-react';
 import { api } from '../lib/api';
 import { useTranslation } from './LanguageContext';
 import { useAuth } from './AuthContext';
+import MultiSelectDropdown from './MultiSelectDropdown';
+
+const BULK_PULL_CONCURRENCY = 3;
 
 export default function GoogleDriveSyncPanel() {
   const { isMarathi } = useTranslation();
@@ -37,18 +42,37 @@ export default function GoogleDriveSyncPanel() {
   const [scanning, setScanning] = useState(false);
   const [driveData, setDriveData] = useState(null);
 
-  // Selection state
-  const [selectedTaluka, setSelectedTaluka] = useState('');
-  const [selectedCircle, setSelectedCircle] = useState('');
-  const [selectedFile, setSelectedFile] = useState(null);
+  // Multi-selection state
+  const [selectedTalukas, setSelectedTalukas] = useState([]);
+  const [selectedCircles, setSelectedCircles] = useState([]);
+  const [selectedFileIds, setSelectedFileIds] = useState([]);
 
   // Operations state
   const [activeSubTab, setActiveSubTab] = useState(
-    canPullDrive ? 'pull' : (canPushDrive ? 'push' : (canEditDriveSheet ? 'add-column' : 'pull'))
-  ); // 'pull' | 'push' | 'add-column' | 'add-row'
+    canPullDrive ? 'pull' : canPushDrive ? 'push' : canEditDriveSheet ? 'add-column' : 'pull'
+  );
   const [actionLoading, setActionLoading] = useState(false);
   const [actionResult, setActionResult] = useState(null);
   const [actionError, setActionError] = useState(null);
+
+  // Bulk Pull Queue state
+  const [bulkPullState, setBulkPullState] = useState({
+    active: false,
+    cancelled: false,
+    total: 0,
+    completed: 0,
+    succeeded: 0,
+    failed: 0,
+    currentLabel: '',
+    errors: []
+  });
+  const cancelPullRef = useRef(false);
+
+  // GSAP refs
+  const scanIconRef = useRef(null);
+  const syncPulseRef = useRef(null);
+  const progressBarRef = useRef(null);
+  const workspaceRef = useRef(null);
 
   // Form states
   const [newColumnName, setNewColumnName] = useState('');
@@ -69,6 +93,58 @@ export default function GoogleDriveSyncPanel() {
     }
   }, [canViewDrive]);
 
+  // GSAP animation for scanning state
+  useEffect(() => {
+    if (!scanning || !scanIconRef.current) return;
+    const tween = gsap.to(scanIconRef.current, {
+      scale: 1.08,
+      duration: 0.65,
+      repeat: -1,
+      yoyo: true,
+      ease: 'sine.inOut'
+    });
+    return () => tween.kill();
+  }, [scanning]);
+
+  // GSAP animation for active sync pulse
+  useEffect(() => {
+    if (!(bulkPullState.active || actionLoading) || !syncPulseRef.current) return;
+    const tween = gsap.to(syncPulseRef.current, {
+      y: -3,
+      scale: 1.08,
+      duration: 0.55,
+      repeat: -1,
+      yoyo: true,
+      ease: 'power1.inOut'
+    });
+    return () => tween.kill();
+  }, [bulkPullState.active, actionLoading]);
+
+  // GSAP smooth progress bar width
+  useEffect(() => {
+    if (!progressBarRef.current) return;
+    const pct =
+      bulkPullState.total > 0
+        ? Math.round((bulkPullState.completed / bulkPullState.total) * 100)
+        : 0;
+    gsap.to(progressBarRef.current, {
+      width: `${pct}%`,
+      duration: 0.35,
+      ease: 'power2.out'
+    });
+  }, [bulkPullState.completed, bulkPullState.total]);
+
+  // GSAP subtle entrance when driveData loads
+  useEffect(() => {
+    if (driveData && workspaceRef.current) {
+      gsap.fromTo(
+        workspaceRef.current,
+        { opacity: 0, y: 10 },
+        { opacity: 1, y: 0, duration: 0.3, ease: 'power2.out' }
+      );
+    }
+  }, [driveData]);
+
   const checkConnection = async () => {
     setLoadingStatus(true);
     setActionError(null);
@@ -84,6 +160,38 @@ export default function GoogleDriveSyncPanel() {
     }
   };
 
+  // Helper to collect files for given talukas & circles
+  const getFilesForScope = (data, talukaNames, circleNames) => {
+    if (!data?.talukas) return [];
+    const talukaSet = new Set(talukaNames);
+    const circleSet = new Set(circleNames);
+    const files = [];
+
+    data.talukas.forEach((t) => {
+      if (talukaSet.size > 0 && !talukaSet.has(t.name)) return;
+      if (circleSet.size === 0) {
+        (t.files || []).forEach((f) => files.push(f));
+        (t.circles || []).forEach((c) => {
+          (c.files || []).forEach((f) => files.push(f));
+        });
+      } else {
+        (t.circles || []).forEach((c) => {
+          if (circleSet.has(`${t.name}::${c.name}`) || circleSet.has(c.name)) {
+            (c.files || []).forEach((f) => files.push(f));
+          }
+        });
+      }
+    });
+
+    // Deduplicate by fileId
+    const seen = new Set();
+    return files.filter((f) => {
+      if (seen.has(f.fileId)) return false;
+      seen.add(f.fileId);
+      return true;
+    });
+  };
+
   const handleScanDrive = async () => {
     setScanning(true);
     setActionError(null);
@@ -94,8 +202,15 @@ export default function GoogleDriveSyncPanel() {
         setDriveData(res.data);
         if (res.data.talukas && res.data.talukas.length > 0) {
           const firstTaluka = res.data.talukas[0];
-          setSelectedTaluka(firstTaluka.name);
-          updateSelectedFile(firstTaluka, '');
+          const initTalukas = [firstTaluka.name];
+          setSelectedTalukas(initTalukas);
+          setSelectedCircles([]);
+          const scopeFiles = getFilesForScope(res.data, initTalukas, []);
+          setSelectedFileIds(scopeFiles.length > 0 ? [scopeFiles[0].fileId] : []);
+        } else {
+          setSelectedTalukas([]);
+          setSelectedCircles([]);
+          setSelectedFileIds([]);
         }
       }
     } catch (err) {
@@ -105,76 +220,250 @@ export default function GoogleDriveSyncPanel() {
     }
   };
 
-  const updateSelectedFile = (talukaObj, circleName) => {
-    if (!talukaObj) return;
-    let availableFiles = [];
-    if (circleName) {
-      const circle = (talukaObj.circles || []).find(c => c.name === circleName);
-      availableFiles = circle ? circle.files : [];
-    } else {
-      availableFiles = talukaObj.files || [];
-      if (availableFiles.length === 0 && (talukaObj.circles || []).length > 0) {
-        availableFiles = talukaObj.circles[0].files || [];
-      }
+  // Taluka options
+  const talukaOptions = useMemo(() => {
+    if (!driveData?.talukas) return [];
+    return driveData.talukas.map((t) => {
+      const count =
+        (t.files?.length || 0) +
+        (t.circles || []).reduce((acc, c) => acc + (c.files?.length || 0), 0);
+      return {
+        value: t.name,
+        label: t.name,
+        sublabel: `${count} ${isMarathi ? 'फाईल्स' : 'files'}`
+      };
+    });
+  }, [driveData, isMarathi]);
+
+  // Circle options across selected talukas
+  const circleOptions = useMemo(() => {
+    if (!driveData?.talukas || selectedTalukas.length === 0) return [];
+    const talukaSet = new Set(selectedTalukas);
+    const opts = [];
+    driveData.talukas.forEach((t) => {
+      if (!talukaSet.has(t.name)) return;
+      (t.circles || []).forEach((c) => {
+        opts.push({
+          value: `${t.name}::${c.name}`,
+          label: selectedTalukas.length > 1 ? `${c.name} (${t.name})` : c.name,
+          sublabel: `${c.files?.length || 0} ${isMarathi ? 'गावे' : 'villages'}`
+        });
+      });
+    });
+    return opts;
+  }, [driveData, selectedTalukas, isMarathi]);
+
+  // Available files in current Taluka + Circle scope
+  const availableFiles = useMemo(() => {
+    if (!driveData || selectedTalukas.length === 0) return [];
+    return getFilesForScope(driveData, selectedTalukas, selectedCircles);
+  }, [driveData, selectedTalukas, selectedCircles]);
+
+  const fileOptions = useMemo(() => {
+    return availableFiles.map((f) => ({
+      value: f.fileId,
+      label: f.fileName,
+      sublabel: `${f.taluka}${f.circle ? ` • ${f.circle}` : ''}${
+        f.size ? ` • ${(f.size / 1024).toFixed(0)} KB` : ''
+      }`
+    }));
+  }, [availableFiles]);
+
+  const selectedFiles = useMemo(() => {
+    const idSet = new Set(selectedFileIds);
+    return availableFiles.filter((f) => idSet.has(f.fileId));
+  }, [availableFiles, selectedFileIds]);
+
+  const primaryFile = selectedFiles[0] || null;
+
+  const handleTalukasChange = (nextTalukas) => {
+    setSelectedTalukas(nextTalukas);
+    setSelectedCircles([]);
+    setActionResult(null);
+    setActionError(null);
+
+    if (!driveData || nextTalukas.length === 0) {
+      setSelectedFileIds([]);
+      return;
     }
-    setSelectedFile(availableFiles[0] || null);
+
+    const nextScopeFiles = getFilesForScope(driveData, nextTalukas, []);
+    // If all talukas are selected, auto-select all files for convenience; otherwise keep valid or pick first
+    if (nextTalukas.length === driveData.talukas.length) {
+      setSelectedFileIds(nextScopeFiles.map((f) => f.fileId));
+    } else {
+      const nextScopeSet = new Set(nextScopeFiles.map((f) => f.fileId));
+      const preserved = selectedFileIds.filter((id) => nextScopeSet.has(id));
+      setSelectedFileIds(
+        preserved.length > 0
+          ? preserved
+          : nextScopeFiles.length > 0
+          ? [nextScopeFiles[0].fileId]
+          : []
+      );
+    }
   };
 
-  const handleTalukaChange = (tName) => {
-    setSelectedTaluka(tName);
-    setSelectedCircle('');
+  const handleCirclesChange = (nextCircles) => {
+    setSelectedCircles(nextCircles);
     setActionResult(null);
-    if (!driveData) return;
-    const tObj = driveData.talukas.find(t => t.name === tName);
-    updateSelectedFile(tObj, '');
+    setActionError(null);
+    const nextScopeFiles = getFilesForScope(driveData, selectedTalukas, nextCircles);
+    const nextScopeSet = new Set(nextScopeFiles.map((f) => f.fileId));
+    const preserved = selectedFileIds.filter((id) => nextScopeSet.has(id));
+    setSelectedFileIds(
+      preserved.length > 0
+        ? preserved
+        : nextScopeFiles.length > 0
+        ? [nextScopeFiles[0].fileId]
+        : []
+    );
   };
 
-  const handleCircleChange = (cName) => {
-    setSelectedCircle(cName);
+  const handleSelectAllScopeFiles = () => {
+    setSelectedFileIds(availableFiles.map((f) => f.fileId));
     setActionResult(null);
-    if (!driveData) return;
-    const tObj = driveData.talukas.find(t => t.name === selectedTaluka);
-    updateSelectedFile(tObj, cName);
   };
 
-  // 1. On-Demand Pull
+  // 1. On-Demand Pull (Single or Bulk Queued)
   const handlePullFromDrive = async () => {
-    if (!selectedFile) return;
-    setActionLoading(true);
+    if (selectedFiles.length === 0) return;
+
+    // Single file: direct pull with detailed diff stats
+    if (selectedFiles.length === 1) {
+      const target = selectedFiles[0];
+      setActionLoading(true);
+      setActionError(null);
+      setActionResult(null);
+      try {
+        const res = await api.pullVillageFromDrive({
+          fileId: target.fileId,
+          mimeType: target.mimeType,
+          taluka: target.taluka,
+          villageName: target.villageName,
+          circle: target.circle || ''
+        });
+        setActionResult({
+          type: 'pull',
+          message: res.message,
+          details: res.data
+        });
+      } catch (err) {
+        setActionError(err.message || 'डेटा सिंक अयशस्वी.');
+      } finally {
+        setActionLoading(false);
+      }
+      return;
+    }
+
+    // Multiple files: controlled concurrency queue with live progress
+    const queue = [...selectedFiles];
+    const total = queue.length;
+    cancelPullRef.current = false;
     setActionError(null);
     setActionResult(null);
-    try {
-      const res = await api.pullVillageFromDrive({
-        fileId: selectedFile.fileId,
-        mimeType: selectedFile.mimeType,
-        taluka: selectedFile.taluka,
-        villageName: selectedFile.villageName,
-        circle: selectedCircle || selectedFile.circle
-      });
-      setActionResult({
-        type: 'pull',
-        message: res.message,
-        details: res.data
-      });
-    } catch (err) {
-      setActionError(err.message || 'डेटा सिंक अयशस्वी.');
-    } finally {
-      setActionLoading(false);
-    }
+    setBulkPullState({
+      active: true,
+      cancelled: false,
+      total,
+      completed: 0,
+      succeeded: 0,
+      failed: 0,
+      currentLabel: queue[0]?.fileName || '',
+      errors: []
+    });
+
+    let completed = 0;
+    let succeeded = 0;
+    let failed = 0;
+    const errors = [];
+    let cursor = 0;
+
+    const worker = async () => {
+      while (cursor < queue.length && !cancelPullRef.current) {
+        const idx = cursor++;
+        const file = queue[idx];
+        if (!file) break;
+
+        setBulkPullState((prev) => ({
+          ...prev,
+          currentLabel: `${file.villageName} (${file.taluka})`
+        }));
+
+        try {
+          await api.pullVillageFromDrive({
+            fileId: file.fileId,
+            mimeType: file.mimeType,
+            taluka: file.taluka,
+            villageName: file.villageName,
+            circle: file.circle || ''
+          });
+          succeeded++;
+        } catch (err) {
+          failed++;
+          errors.push({
+            fileName: file.fileName,
+            taluka: file.taluka,
+            error: err.message || 'Sync failed'
+          });
+        } finally {
+          completed++;
+          setBulkPullState({
+            active: true,
+            cancelled: cancelPullRef.current,
+            total,
+            completed,
+            succeeded,
+            failed,
+            currentLabel: `${file.villageName} (${file.taluka})`,
+            errors: [...errors]
+          });
+        }
+      }
+    };
+
+    const workers = Array.from(
+      { length: Math.min(BULK_PULL_CONCURRENCY, total) },
+      () => worker()
+    );
+    await Promise.all(workers);
+
+    const wasCancelled = cancelPullRef.current;
+    setBulkPullState((prev) => ({
+      ...prev,
+      active: false,
+      cancelled: wasCancelled
+    }));
+
+    setActionResult({
+      type: 'bulk-pull',
+      message: wasCancelled
+        ? isMarathi
+          ? `सिंक थांबवले: ${succeeded} यशस्वी, ${failed} अयशस्वी (${completed}/${total}).`
+          : `Sync stopped: ${succeeded} succeeded, ${failed} failed (${completed}/${total}).`
+        : isMarathi
+        ? `बल्क सिंक पूर्ण: ${succeeded}/${total} गावे यशस्वीरीत्या पोर्टलमध्ये सिंक झाली.`
+        : `Bulk sync complete: ${succeeded}/${total} files synced to portal.`,
+      bulkSummary: { total, completed, succeeded, failed, errors }
+    });
   };
 
-  // 2. On-Demand Push
+  const handleStopBulkPull = () => {
+    cancelPullRef.current = true;
+  };
+
+  // 2. On-Demand Push (single primaryFile)
   const handlePushToDrive = async () => {
-    if (!selectedFile) return;
+    if (!primaryFile) return;
     setActionLoading(true);
     setActionError(null);
     setActionResult(null);
     try {
       const res = await api.pushVillageToDrive({
-        fileId: selectedFile.fileId,
-        mimeType: selectedFile.mimeType,
-        taluka: selectedFile.taluka,
-        villageName: selectedFile.villageName
+        fileId: primaryFile.fileId,
+        mimeType: primaryFile.mimeType,
+        taluka: primaryFile.taluka,
+        villageName: primaryFile.villageName
       });
       setActionResult({
         type: 'push',
@@ -188,17 +477,17 @@ export default function GoogleDriveSyncPanel() {
     }
   };
 
-  // 3. Add Custom Column
+  // 3. Add Custom Column (single primaryFile)
   const handleAddColumn = async (e) => {
     e.preventDefault();
-    if (!selectedFile || !newColumnName.trim()) return;
+    if (!primaryFile || !newColumnName.trim()) return;
     setActionLoading(true);
     setActionError(null);
     setActionResult(null);
     try {
       const res = await api.addDriveColumn({
-        fileId: selectedFile.fileId,
-        mimeType: selectedFile.mimeType,
+        fileId: primaryFile.fileId,
+        mimeType: primaryFile.mimeType,
         columnName: newColumnName.trim(),
         defaultValue: newColumnDefault.trim()
       });
@@ -216,19 +505,19 @@ export default function GoogleDriveSyncPanel() {
     }
   };
 
-  // 4. Add Custom Row
+  // 4. Add Custom Row (single primaryFile)
   const handleAddRow = async (e) => {
     e.preventDefault();
-    if (!selectedFile || !newRowData.gatNumber.trim()) return;
+    if (!primaryFile || !newRowData.gatNumber.trim()) return;
     setActionLoading(true);
     setActionError(null);
     setActionResult(null);
     try {
       const res = await api.addDriveRow({
-        fileId: selectedFile.fileId,
-        mimeType: selectedFile.mimeType,
-        taluka: selectedFile.taluka,
-        villageName: selectedFile.villageName,
+        fileId: primaryFile.fileId,
+        mimeType: primaryFile.mimeType,
+        taluka: primaryFile.taluka,
+        villageName: primaryFile.villageName,
         rowData: newRowData
       });
       setActionResult({
@@ -251,40 +540,37 @@ export default function GoogleDriveSyncPanel() {
     }
   };
 
-  const currentTalukaObj = driveData?.talukas?.find(t => t.name === selectedTaluka);
-  const currentCircleFiles = selectedCircle
-    ? (currentTalukaObj?.circles?.find(c => c.name === selectedCircle)?.files || [])
-    : (currentTalukaObj?.files || []);
+  const isBusy = actionLoading || bulkPullState.active;
 
   return (
-    <div className="space-y-6">
-      {/* 1. Header Banner & Status */}
-      <div className="bg-gradient-to-r from-indigo-900 via-indigo-950 to-slate-900 text-white rounded-2xl p-5 sm:p-6 shadow-md border border-indigo-800/60">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div className="space-y-1.5">
-            <div className="flex items-center gap-2">
-              <span className="p-2 rounded-xl bg-indigo-800/80 text-amber-300">
-                <HardDrive className="w-5 h-5" />
-              </span>
-              <h2 className="text-lg sm:text-xl font-bold tracking-tight">
+    <div className="space-y-4">
+      {/* 1. Compact Light Header Banner (matches portal palette) */}
+      <div className="bg-white border border-slate-200 rounded-2xl px-4 py-3.5 shadow-sm">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div className="flex items-start sm:items-center gap-3">
+            <span className="p-2 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-100 shrink-0">
+              <HardDrive className="w-5 h-5" />
+            </span>
+            <div>
+              <h2 className="text-sm sm:text-base font-bold text-slate-900 tracking-tight">
                 {isMarathi ? 'गुगल ड्राइव्ह थेट ऑन-डिमांड सिंक' : 'Google Drive Direct On-Demand Sync'}
               </h2>
+              <p className="text-xs text-slate-500">
+                {isMarathi
+                  ? 'जिल्हा तालुका व मंडळ निहाय एक्सेल शीट्सशी थेट ऑन-डिमांड सिंक.'
+                  : '100% on-demand sync with District Taluka & Circle Excel sheets — no background schedules.'}
+              </p>
             </div>
-            <p className="text-xs sm:text-sm text-indigo-200/90 leading-relaxed max-w-2xl">
-              {isMarathi
-                ? 'जिल्हा महसूल गुगल ड्राइव्ह फोल्डरमधील तालुका व मंडळ निहाय एक्सेल शीट्स थेट पोर्टलशी जोडल्या आहेत. कोणतेही पार्श्वभूमी किंवा स्वयंचलित शेड्युल नाही — पूर्ण नियंत्रण तुमच्या हातात आहे.'
-                : 'Connect directly with District Taluka & Circle Excel sheets. 100% on-demand sync with zero scheduled background tasks — complete control in your hands.'}
-            </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold bg-amber-400/20 text-amber-300 border border-amber-400/30">
-              <Clock className="w-3.5 h-3.5" />
-              {isMarathi ? 'केवळ ऑन-डिमांड (No Auto Sync)' : 'On-Demand Only (No Auto)'}
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-50 text-amber-800 border border-amber-200">
+              <Clock className="w-3 h-3" />
+              {isMarathi ? 'ऑन-डिमांड (No Auto)' : 'On-Demand Only'}
             </span>
 
             {driveStatus?.connected ? (
-              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
                 <ShieldCheck className="w-3.5 h-3.5" />
                 {isMarathi ? 'ड्राईव्ह जोडलेले' : 'Drive Connected'}
               </span>
@@ -292,194 +578,214 @@ export default function GoogleDriveSyncPanel() {
               <button
                 onClick={checkConnection}
                 disabled={loadingStatus}
-                className="px-3 py-1.5 rounded-full text-xs font-bold bg-white/10 hover:bg-white/20 text-white flex items-center gap-1.5 transition-all"
+                className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center gap-1.5 transition-colors cursor-pointer"
               >
-                <RefreshCw className={`w-3.5 h-3.5 ${loadingStatus ? 'animate-spin' : ''}`} />
-                {isMarathi ? 'जोडणी तपासा' : 'Check Connection'}
+                <RefreshCw className={`w-3 h-3 ${loadingStatus ? 'animate-spin' : ''}`} />
+                {loadingStatus
+                  ? isMarathi ? 'तपासत आहे...' : 'Checking...'
+                  : isMarathi ? 'जोडणी तपासा' : 'Check Connection'}
               </button>
             )}
           </div>
         </div>
 
-        {/* Credentials Meta */}
-        <div className="mt-4 pt-4 border-t border-indigo-800/50 flex flex-wrap items-center justify-between gap-3 text-xs text-indigo-300">
-          <div className="flex items-center gap-2">
-            <span className="text-indigo-400 font-semibold">{isMarathi ? 'रूट फोल्डर ID:' : 'Root Folder ID:'}</span>
-            <code className="bg-indigo-950/80 px-2 py-0.5 rounded text-amber-300 font-mono text-[11px]">
+        {/* Compact Meta Strip */}
+        <div className="mt-2.5 pt-2.5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
+          <div className="flex items-center gap-1.5">
+            <span className="font-semibold text-slate-600">{isMarathi ? 'रूट फोल्डर ID:' : 'Root Folder:'}</span>
+            <code className="bg-slate-100 px-1.5 py-0.5 rounded text-slate-700 font-mono">
               13SWYMwF9JOocnV_uKlfoqg7q6oNHRnMu
             </code>
           </div>
-          <div className="flex items-center gap-2">
-            <span className="text-indigo-400 font-semibold">{isMarathi ? 'सर्व्हिस खाते:' : 'Service Account:'}</span>
-            <code className="bg-indigo-950/80 px-2 py-0.5 rounded text-indigo-200 font-mono text-[11px]">
+          <div className="flex items-center gap-1.5">
+            <span className="font-semibold text-slate-600">{isMarathi ? 'सर्व्हिस खाते:' : 'Service Account:'}</span>
+            <code className="bg-slate-100 px-1.5 py-0.5 rounded text-slate-700 font-mono truncate max-w-[260px] sm:max-w-none">
               chandrapur-land-records@chandrapur-land-records.iam.gserviceaccount.com
             </code>
           </div>
         </div>
       </div>
 
-      {/* 2. Folder Scanner Trigger */}
+      {/* 2. Compact Folder Scanner Trigger */}
       {!driveData && (
-        <div className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 text-center space-y-4 shadow-sm">
-          <div className="w-16 h-16 bg-indigo-50 text-indigo-700 rounded-2xl flex items-center justify-center mx-auto shadow-inner">
-            <FolderTree className="w-8 h-8" />
+        <div className="bg-white border border-slate-200 rounded-2xl p-5 flex flex-col sm:flex-row items-center justify-between gap-4 shadow-sm">
+          <div className="flex items-center gap-3.5 text-center sm:text-left">
+            <div
+              ref={scanIconRef}
+              className="w-11 h-11 bg-emerald-50 text-emerald-700 border border-emerald-100 rounded-xl flex items-center justify-center shrink-0 mx-auto sm:mx-0"
+            >
+              <FolderTree className={`w-5 h-5 ${scanning ? 'animate-pulse' : ''}`} />
+            </div>
+            <div>
+              <h3 className="text-sm sm:text-base font-bold text-slate-900">
+                {isMarathi ? 'गुगल ड्राइव्ह मधील तालुक्यांची व गावांची यादी तपासा' : 'Scan Drive for Talukas & Village Sheets'}
+              </h3>
+              <p className="text-xs text-slate-500">
+                {isMarathi
+                  ? 'सर्व १५ तालुके, मंडळे आणि गावांच्या एक्सेल फाइल्सची ताजी यादी आणा.'
+                  : 'Fetch the real-time list of all 15 Talukas, Circles, and Village Excel files.'}
+              </p>
+            </div>
           </div>
-          <div className="max-w-md mx-auto space-y-1">
-            <h3 className="text-base sm:text-lg font-bold text-slate-900">
-              {isMarathi ? 'गुगल ड्राइव्ह मधील तालुक्यांची व गावांची यादी तपासा' : 'Scan Drive for Talukas & Village Sheets'}
-            </h3>
-            <p className="text-xs text-slate-500">
-              {isMarathi
-                ? 'रूट फोल्डरमधून सर्व १५ तालुके, मंडळे (Circles) आणि गावांच्या एक्सेल फाइल्सची ताज्या यादी आणा.'
-                : 'Fetch the real-time list of all 15 Talukas, Circles, and Village Excel files from the Drive folder.'}
-            </p>
-          </div>
+
           <button
             onClick={handleScanDrive}
             disabled={scanning}
-            className="px-6 py-2.5 rounded-xl font-bold text-sm bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm inline-flex items-center gap-2 transition-all cursor-pointer"
+            className="px-5 py-2.5 rounded-xl font-bold text-xs sm:text-sm bg-emerald-700 hover:bg-emerald-800 text-white shadow-sm inline-flex items-center gap-2 transition-all cursor-pointer shrink-0 disabled:opacity-70"
           >
             <RefreshCw className={`w-4 h-4 ${scanning ? 'animate-spin' : ''}`} />
             {scanning
-              ? (isMarathi ? 'ड्राईव्ह स्कॅन होत आहे...' : 'Scanning Drive...')
-              : (isMarathi ? 'आता ड्राइव्ह स्कॅन करा' : 'Scan Drive Now')}
+              ? isMarathi ? 'ड्राईव्ह स्कॅन होत आहे...' : 'Scanning Drive...'
+              : isMarathi ? 'आता ड्राइव्ह स्कॅन करा' : 'Scan Drive Now'}
           </button>
         </div>
       )}
 
-      {/* 3. Hierarchy Selector & Action Workspace */}
+      {/* 3. Hierarchy Multi-Selector & Action Workspace */}
       {driveData && (
-        <div className="space-y-6">
+        <div ref={workspaceRef} className="space-y-4">
           {/* Selector Toolbar */}
-          <div className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-sm space-y-4">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100">
-              <div className="flex items-center gap-2 text-sm font-bold text-slate-800">
-                <FileSpreadsheet className="w-4 h-4 text-indigo-600" />
-                <span>{isMarathi ? 'गाव एक्सेल फाईल निवडा' : 'Select Village Excel Sheet'}</span>
-                <span className="text-xs bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full font-medium">
+          <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-slate-100">
+              <div className="flex items-center gap-2 text-xs sm:text-sm font-bold text-slate-800">
+                <FileSpreadsheet className="w-4 h-4 text-emerald-600" />
+                <span>{isMarathi ? 'तालुका व गाव एक्सेल फाईल निवडा' : 'Select Talukas & Village Excel Sheets'}</span>
+                <span className="text-[11px] bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full font-semibold">
                   {driveData.totalTalukas} {isMarathi ? 'तालुके' : 'Talukas'} • {driveData.totalFiles} {isMarathi ? 'फाईल्स' : 'Files'}
                 </span>
               </div>
-              <button
-                onClick={handleScanDrive}
-                disabled={scanning}
-                className="text-xs font-semibold text-indigo-700 hover:text-indigo-900 flex items-center gap-1.5 self-start sm:self-auto cursor-pointer"
-              >
-                <RefreshCw className={`w-3.5 h-3.5 ${scanning ? 'animate-spin' : ''}`} />
-                {isMarathi ? 'पुन्हा रिफ्रेश करा' : 'Re-scan'}
-              </button>
+              <div className="flex items-center gap-3">
+                {availableFiles.length > 1 && selectedFileIds.length < availableFiles.length && (
+                  <button
+                    type="button"
+                    disabled={isBusy}
+                    onClick={handleSelectAllScopeFiles}
+                    className="text-[11px] font-bold text-emerald-700 hover:text-emerald-900 bg-emerald-50 hover:bg-emerald-100 px-2.5 py-1 rounded-lg border border-emerald-200 transition-colors cursor-pointer"
+                  >
+                    {isMarathi
+                      ? `सर्व ${availableFiles.length} फाईल्स निवडा`
+                      : `Select all ${availableFiles.length} files`}
+                  </button>
+                )}
+                <button
+                  onClick={handleScanDrive}
+                  disabled={scanning || isBusy}
+                  className="text-xs font-semibold text-slate-600 hover:text-emerald-700 flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                >
+                  <RefreshCw className={`w-3.5 h-3.5 ${scanning ? 'animate-spin' : ''}`} />
+                  {isMarathi ? 'पुन्हा स्कॅन करा' : 'Re-scan'}
+                </button>
+              </div>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              {/* Taluka */}
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">
-                  {isMarathi ? 'तालुका निवडा' : 'Select Taluka'}
-                </label>
-                <select
-                  value={selectedTaluka}
-                  onChange={(e) => handleTalukaChange(e.target.value)}
-                  className="w-full text-xs sm:text-sm font-semibold rounded-xl border border-slate-300 p-2.5 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                >
-                  {driveData.talukas.map((t) => (
-                    <option key={t.folderId} value={t.name}>
-                      {t.name} ({t.files.length + t.circles.reduce((a, c) => a + c.files.length, 0)} {isMarathi ? 'फाईल्स' : 'files'})
-                    </option>
-                  ))}
-                </select>
-              </div>
+              {/* Multi-Select Taluka */}
+              <MultiSelectDropdown
+                label={isMarathi ? 'तालुका निवडा (Multiple)' : 'Select Talukas'}
+                options={talukaOptions}
+                selectedValues={selectedTalukas}
+                onChange={handleTalukasChange}
+                placeholder={isMarathi ? 'तालुका निवडा...' : 'Select talukas...'}
+                allLabel={isMarathi ? 'सर्व तालुके निवडा' : 'Select All Talukas'}
+                searchPlaceholder={isMarathi ? 'तालुका शोधा...' : 'Search taluka...'}
+                disabled={isBusy}
+              />
 
-              {/* Circle (if present) */}
-              {currentTalukaObj && currentTalukaObj.circles && currentTalukaObj.circles.length > 0 && (
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
-                    {isMarathi ? 'मंडळ निवडा (Circle)' : 'Select Circle'}
-                  </label>
-                  <select
-                    value={selectedCircle}
-                    onChange={(e) => handleCircleChange(e.target.value)}
-                    className="w-full text-xs sm:text-sm font-semibold rounded-xl border border-slate-300 p-2.5 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                  >
-                    <option value="">{isMarathi ? '-- सर्व मंडळे / थेट फाईल्स --' : '-- All Circles / Direct Files --'}</option>
-                    {currentTalukaObj.circles.map((c) => (
-                      <option key={c.folderId} value={c.name}>
-                        {c.name} ({c.files.length} {isMarathi ? 'गावे' : 'villages'})
-                      </option>
-                    ))}
-                  </select>
-                </div>
+              {/* Multi-Select Circle (if present) */}
+              {circleOptions.length > 0 && (
+                <MultiSelectDropdown
+                  label={isMarathi ? 'मंडळ निवडा (पर्यायी)' : 'Filter Circles (Optional)'}
+                  options={circleOptions}
+                  selectedValues={selectedCircles}
+                  onChange={handleCirclesChange}
+                  placeholder={isMarathi ? 'सर्व मंडळे / थेट फाईल्स' : 'All Circles / Direct Files'}
+                  allLabel={isMarathi ? 'सर्व मंडळे निवडा' : 'Select All Circles'}
+                  searchPlaceholder={isMarathi ? 'मंडळ शोधा...' : 'Search circle...'}
+                  disabled={isBusy}
+                />
               )}
 
-              {/* Village File */}
-              <div className={currentTalukaObj?.circles?.length ? '' : 'sm:col-span-2'}>
-                <label className="block text-xs font-bold text-slate-700 mb-1">
-                  {isMarathi ? 'गाव / फाईल निवडा' : 'Select Village / File'}
-                </label>
-                <select
-                  value={selectedFile?.fileId || ''}
-                  onChange={(e) => {
-                    const f = driveData.flatFiles.find(item => item.fileId === e.target.value);
-                    setSelectedFile(f || null);
+              {/* Multi-Select Village / File */}
+              <div className={circleOptions.length > 0 ? '' : 'sm:col-span-2'}>
+                <MultiSelectDropdown
+                  label={isMarathi ? 'गाव / फाईल निवडा (Multiple)' : 'Select Villages / Files'}
+                  options={fileOptions}
+                  selectedValues={selectedFileIds}
+                  onChange={(ids) => {
+                    setSelectedFileIds(ids);
                     setActionResult(null);
                   }}
-                  className="w-full text-xs sm:text-sm font-semibold rounded-xl border border-slate-300 p-2.5 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                >
-                  {currentCircleFiles.map((f) => (
-                    <option key={f.fileId} value={f.fileId}>
-                      {f.fileName} {f.size ? `(${(f.size / 1024).toFixed(0)} KB)` : ''}
-                    </option>
-                  ))}
-                </select>
+                  placeholder={isMarathi ? 'गावे निवडा...' : 'Select villages / files...'}
+                  allLabel={isMarathi ? 'सर्व गावे निवडा' : 'Select All Files'}
+                  searchPlaceholder={isMarathi ? 'गाव किंवा तालुका शोधा...' : 'Search village or taluka...'}
+                  disabled={isBusy || selectedTalukas.length === 0}
+                />
               </div>
             </div>
 
-            {/* Selected File Card Details */}
-            {selectedFile && (
-              <div className="bg-indigo-50/60 border border-indigo-100 rounded-xl p-3 flex flex-wrap items-center justify-between gap-2 text-xs">
-                <div className="flex items-center gap-2">
-                  <span className="font-bold text-indigo-950">{selectedFile.villageName}</span>
-                  <span className="text-indigo-600 font-mono">({selectedFile.taluka}{selectedFile.circle ? ` • ${selectedFile.circle}` : ''})</span>
-                </div>
-                <div className="flex items-center gap-3 text-slate-500">
-                  <span>ID: <code className="text-slate-700 font-mono text-[11px]">{selectedFile.fileId.slice(0, 12)}...</code></span>
-                  {selectedFile.modifiedTime && (
-                    <span>{isMarathi ? 'सुधारित:' : 'Modified:'} {new Date(selectedFile.modifiedTime).toLocaleDateString()}</span>
+            {/* Compact Selection Summary Bar */}
+            {selectedFiles.length > 0 && (
+              <div className="bg-slate-50 border border-slate-200/80 rounded-xl px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+                <div className="flex items-center gap-2 min-w-0">
+                  <CheckSquare className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                  {selectedFiles.length === 1 ? (
+                    <span className="truncate">
+                      <strong className="text-slate-900">{primaryFile.villageName}</strong>{' '}
+                      <span className="text-slate-500">
+                        ({primaryFile.taluka}{primaryFile.circle ? ` • ${primaryFile.circle}` : ''})
+                      </span>
+                    </span>
+                  ) : (
+                    <span className="text-slate-800 font-semibold">
+                      {isMarathi
+                        ? `${selectedFiles.length} फाईल्स निवडल्या (${selectedTalukas.length} तालुके)`
+                        : `${selectedFiles.length} files selected across ${selectedTalukas.length} taluka(s)`}
+                    </span>
                   )}
                 </div>
+                {selectedFiles.length === 1 && primaryFile.modifiedTime && (
+                  <span className="text-[11px] text-slate-500">
+                    {isMarathi ? 'सुधारित:' : 'Modified:'}{' '}
+                    {new Date(primaryFile.modifiedTime).toLocaleDateString()}
+                  </span>
+                )}
               </div>
             )}
           </div>
 
           {/* 4. Action Tabs */}
-          {selectedFile && (
-            <div className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-6 shadow-sm space-y-6">
+          {selectedFiles.length > 0 && (
+            <div className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-sm space-y-4">
               {/* Tab Navigation */}
-              <div className="flex flex-wrap gap-2 border-b border-slate-100 pb-4">
+              <div className="flex flex-wrap gap-2 border-b border-slate-100 pb-3">
                 {canPullDrive && (
                   <button
                     onClick={() => { setActiveSubTab('pull'); setActionResult(null); }}
-                    className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 cursor-pointer transition-all ${
+                    className={`px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 cursor-pointer transition-all ${
                       activeSubTab === 'pull'
-                        ? 'bg-indigo-600 text-white shadow-sm'
+                        ? 'bg-emerald-700 text-white shadow-sm'
                         : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
                     }`}
                   >
                     <DownloadCloud className="w-4 h-4" />
-                    <span>{isMarathi ? '१. ड्राइव्हवरून पोर्टलमध्ये सिंक करा (Pull)' : '1. Pull to Portal'}</span>
+                    <span>
+                      {isMarathi ? '१. पोर्टलमध्ये सिंक करा (Pull)' : '1. Pull to Portal'}
+                      {selectedFiles.length > 1 ? ` (${selectedFiles.length})` : ''}
+                    </span>
                   </button>
                 )}
 
                 {canPushDrive && (
                   <button
                     onClick={() => { setActiveSubTab('push'); setActionResult(null); }}
-                    className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 cursor-pointer transition-all ${
+                    className={`px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 cursor-pointer transition-all ${
                       activeSubTab === 'push'
-                        ? 'bg-emerald-700 text-white shadow-sm'
+                        ? 'bg-slate-800 text-white shadow-sm'
                         : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
                     }`}
                   >
                     <UploadCloud className="w-4 h-4" />
-                    <span>{isMarathi ? '२. बदल ड्राइव्हमध्ये सेव्ह करा (Push)' : '2. Push to Drive'}</span>
+                    <span>{isMarathi ? '२. ड्राइव्हमध्ये सेव्ह करा (Push)' : '2. Push to Drive'}</span>
                   </button>
                 )}
 
@@ -487,26 +793,26 @@ export default function GoogleDriveSyncPanel() {
                   <>
                     <button
                       onClick={() => { setActiveSubTab('add-column'); setActionResult(null); }}
-                      className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 cursor-pointer transition-all ${
+                      className={`px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 cursor-pointer transition-all ${
                         activeSubTab === 'add-column'
                           ? 'bg-amber-600 text-white shadow-sm'
                           : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
                       }`}
                     >
                       <Columns className="w-4 h-4" />
-                      <span>{isMarathi ? '३. नवीन कॉलम जोडा (Add Column)' : '3. Add Column'}</span>
+                      <span>{isMarathi ? '३. नवीन कॉलम (Add Column)' : '3. Add Column'}</span>
                     </button>
 
                     <button
                       onClick={() => { setActiveSubTab('add-row'); setActionResult(null); }}
-                      className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 cursor-pointer transition-all ${
+                      className={`px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 cursor-pointer transition-all ${
                         activeSubTab === 'add-row'
-                          ? 'bg-purple-700 text-white shadow-sm'
+                          ? 'bg-slate-700 text-white shadow-sm'
                           : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
                       }`}
                     >
                       <Table className="w-4 h-4" />
-                      <span>{isMarathi ? '४. नवीन रो जोडा (Add Row)' : '4. Add Row'}</span>
+                      <span>{isMarathi ? '४. नवीन रो (Add Row)' : '4. Add Row'}</span>
                     </button>
                   </>
                 )}
@@ -514,81 +820,151 @@ export default function GoogleDriveSyncPanel() {
                 {!canPullDrive && !canPushDrive && !canEditDriveSheet && (
                   <div className="w-full p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs font-semibold text-amber-900">
                     {isMarathi
-                      ? 'आपल्याला फक्त गुगल ड्राइव्ह फोल्डर व फाईल्स पाहण्याचा अधिकार (drive.view) आहे. Pull/Push/Edit करण्यासाठी प्रशासकाकडून परवानगी घ्या.'
-                      : 'You have read-only Drive inspection access (drive.view). Contact Collector/Admin for Pull, Push, or Sheet Edit permissions.'}
+                      ? 'आपल्याला फक्त गुगल ड्राइव्ह फोल्डर व फाईल्स पाहण्याचा अधिकार (drive.view) आहे.'
+                      : 'You have read-only Drive inspection access (drive.view).'}
                   </div>
                 )}
               </div>
 
-              {/* Sub-tab 1: Pull from Drive */}
+              {/* Sub-tab 1: Pull from Drive (Single or Bulk) */}
               {activeSubTab === 'pull' && canPullDrive && (
                 <div className="space-y-4">
-                  <div className="p-4 rounded-xl bg-indigo-50/70 border border-indigo-100 text-xs sm:text-sm text-indigo-950 space-y-2">
-                    <p className="font-bold flex items-center gap-1.5">
-                      <Sparkles className="w-4 h-4 text-indigo-600" />
+                  <div className="p-3.5 rounded-xl bg-emerald-50/60 border border-emerald-100 text-xs text-slate-700 space-y-1">
+                    <p className="font-bold text-emerald-900 flex items-center gap-1.5">
+                      <Sparkles className="w-4 h-4 text-emerald-600" />
                       {isMarathi ? 'थेट ऑन-डिमांड इनजेशन व रिकॉन्सिलिएशन' : 'On-Demand Ingestion & Reconciliation'}
                     </p>
-                    <p className="text-slate-600 text-xs">
-                      {isMarathi
-                        ? `गुगल ड्राइव्हमधील '${selectedFile.fileName}' फाईल डाऊनलोड करून त्यातील सर्व गट व जमीन नोंदी पोर्टल डेटाबेसमध्ये तात्काळ अपडेट केल्या जातील. पूर्वीचा कोणताही डेटा नष्ट होणार नाही; केवळ बदल तपासले जातील.`
-                        : `Downloads '${selectedFile.fileName}' from Google Drive and updates the portal database idempotently without dropping foreign keys.`}
+                    <p>
+                      {selectedFiles.length === 1
+                        ? isMarathi
+                          ? `'${primaryFile.fileName}' फाईल डाऊनलोड करून पोर्टल डेटाबेसमध्ये सुरक्षितपणे अपडेट केली जाईल.`
+                          : `Downloads '${primaryFile.fileName}' from Google Drive and updates the portal database idempotently without dropping foreign keys.`
+                        : isMarathi
+                        ? `निवडलेल्या सर्व ${selectedFiles.length} फाईल्स रांगेत (Queue) एक-एक करून सुरक्षितपणे सिंक केल्या जातील.`
+                        : `Queues and syncs all ${selectedFiles.length} selected files in controlled batches (${BULK_PULL_CONCURRENCY} at a time) without dropping foreign keys.`}
                     </p>
                   </div>
 
-                  <button
-                    onClick={handlePullFromDrive}
-                    disabled={actionLoading}
-                    className="px-6 py-2.5 rounded-xl font-bold text-xs sm:text-sm bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm flex items-center gap-2 transition-all cursor-pointer"
-                  >
-                    <DownloadCloud className={`w-4 h-4 ${actionLoading ? 'animate-bounce' : ''}`} />
-                    {actionLoading
-                      ? (isMarathi ? 'सिंक होत आहे...' : 'Syncing...')
-                      : (isMarathi ? `डेटा पोर्टलमध्ये आणा (${selectedFile.villageName})` : `Pull Data for ${selectedFile.villageName}`)}
-                  </button>
+                  {/* Active Sync Progress Card with GSAP Animation */}
+                  {(bulkPullState.active || actionLoading) && (
+                    <div className="p-4 rounded-xl bg-slate-50 border border-emerald-200 space-y-3">
+                      <div className="flex items-center justify-between gap-3">
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <div
+                            ref={syncPulseRef}
+                            className="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0 shadow-sm"
+                          >
+                            <DownloadCloud className="w-4 h-4" />
+                          </div>
+                          <div className="min-w-0">
+                            <p className="text-xs font-bold text-slate-900 truncate">
+                              {bulkPullState.active
+                                ? isMarathi
+                                  ? `सिंक सुरू आहे (${bulkPullState.completed}/${bulkPullState.total}): ${bulkPullState.currentLabel}`
+                                  : `Syncing (${bulkPullState.completed}/${bulkPullState.total}): ${bulkPullState.currentLabel}`
+                                : isMarathi
+                                ? `'${primaryFile?.villageName}' सिंक होत आहे...`
+                                : `Syncing '${primaryFile?.villageName}'...`}
+                            </p>
+                            {bulkPullState.active && (
+                              <p className="text-[11px] text-slate-500">
+                                {isMarathi
+                                  ? `यशस्वी: ${bulkPullState.succeeded} • त्रुटी: ${bulkPullState.failed}`
+                                  : `Succeeded: ${bulkPullState.succeeded} • Failed: ${bulkPullState.failed}`}
+                              </p>
+                            )}
+                          </div>
+                        </div>
+
+                        {bulkPullState.active && (
+                          <button
+                            type="button"
+                            onClick={handleStopBulkPull}
+                            className="px-3 py-1.5 rounded-lg text-xs font-bold bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 flex items-center gap-1.5 cursor-pointer shrink-0"
+                          >
+                            <Square className="w-3 h-3 fill-current" />
+                            {isMarathi ? 'थांबवा' : 'Stop'}
+                          </button>
+                        )}
+                      </div>
+
+                      {bulkPullState.active && (
+                        <div className="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
+                          <div
+                            ref={progressBarRef}
+                            className="h-full bg-gradient-to-r from-emerald-500 to-teal-600 rounded-full"
+                            style={{ width: '0%' }}
+                          />
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {!bulkPullState.active && (
+                    <button
+                      onClick={handlePullFromDrive}
+                      disabled={isBusy}
+                      className="px-5 py-2.5 rounded-xl font-bold text-xs sm:text-sm bg-emerald-700 hover:bg-emerald-800 text-white shadow-sm flex items-center gap-2 transition-all cursor-pointer disabled:opacity-60"
+                    >
+                      <DownloadCloud className="w-4 h-4" />
+                      {selectedFiles.length === 1
+                        ? isMarathi
+                          ? `डेटा पोर्टलमध्ये आणा (${primaryFile.villageName})`
+                          : `Pull Data for ${primaryFile.villageName}`
+                        : isMarathi
+                        ? `निवडलेल्या सर्व ${selectedFiles.length} फाईल्स सिंक करा`
+                        : `Pull All Selected (${selectedFiles.length} files)`}
+                    </button>
+                  )}
                 </div>
               )}
 
               {/* Sub-tab 2: Push to Drive */}
-              {activeSubTab === 'push' && canPushDrive && (
-                <div className="space-y-4">
-                  <div className="p-4 rounded-xl bg-emerald-50/70 border border-emerald-100 text-xs sm:text-sm text-emerald-950 space-y-2">
-                    <p className="font-bold flex items-center gap-1.5">
+              {activeSubTab === 'push' && canPushDrive && primaryFile && (
+                <div className="space-y-3">
+                  {selectedFiles.length > 1 && (
+                    <p className="text-[11px] font-semibold text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-1.5">
+                      {isMarathi
+                        ? `टीप: Push फक्त पहिल्या निवडलेल्या फाईलवर ('${primaryFile.fileName}') लागू होईल.`
+                        : `Note: Push applies to the first selected file ('${primaryFile.fileName}').`}
+                    </p>
+                  )}
+                  <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-700 space-y-1">
+                    <p className="font-bold text-slate-900 flex items-center gap-1.5">
                       <ArrowRightLeft className="w-4 h-4 text-emerald-700" />
                       {isMarathi ? 'पोर्टलवरील बदल ड्राइव्ह एक्सेल शीटमध्ये सेव्ह करा' : 'Write Portal Changes Back to Drive'}
                     </p>
-                    <p className="text-slate-600 text-xs">
+                    <p>
                       {isMarathi
-                        ? `जर तुम्ही पोर्टलवर खातेदाराचे नाव, क्षेत्र, किंवा इतर नोंदी बदलल्या असतील किंवा नवीन गट जोडले असतील, तर ते थेट गुगल ड्राइव्हमधील '${selectedFile.fileName}' फाईलमध्ये रिफ्लेक्ट होतील.`
-                        : `Updates existing rows or appends newly added portal parcels back to '${selectedFile.fileName}' on Google Drive.`}
+                        ? `पोर्टलवरील बदल थेट '${primaryFile.fileName}' फाईलमध्ये सेव्ह होतील.`
+                        : `Updates existing rows or appends newly added portal parcels back to '${primaryFile.fileName}' on Google Drive.`}
                     </p>
                   </div>
 
                   <button
                     onClick={handlePushToDrive}
-                    disabled={actionLoading}
-                    className="px-6 py-2.5 rounded-xl font-bold text-xs sm:text-sm bg-emerald-700 hover:bg-emerald-800 text-white shadow-sm flex items-center gap-2 transition-all cursor-pointer"
+                    disabled={isBusy}
+                    className="px-5 py-2.5 rounded-xl font-bold text-xs sm:text-sm bg-slate-800 hover:bg-slate-900 text-white shadow-sm flex items-center gap-2 transition-all cursor-pointer disabled:opacity-60"
                   >
                     <UploadCloud className={`w-4 h-4 ${actionLoading ? 'animate-bounce' : ''}`} />
                     {actionLoading
-                      ? (isMarathi ? 'ड्राईव्हवर सेव्ह होत आहे...' : 'Pushing to Drive...')
-                      : (isMarathi ? `बदल गुगल ड्राइव्हमध्ये सेव्ह करा` : `Save Changes to Drive File`)}
+                      ? isMarathi ? 'ड्राईव्हवर सेव्ह होत आहे...' : 'Pushing to Drive...'
+                      : isMarathi ? 'बदल गुगल ड्राइव्हमध्ये सेव्ह करा' : 'Save Changes to Drive File'}
                   </button>
                 </div>
               )}
 
               {/* Sub-tab 3: Add Custom Column */}
-              {activeSubTab === 'add-column' && canEditDriveSheet && (
-                <form onSubmit={handleAddColumn} className="space-y-4">
-                  <div className="p-4 rounded-xl bg-amber-50/70 border border-amber-100 text-xs sm:text-sm text-amber-950 space-y-1">
-                    <p className="font-bold">{isMarathi ? 'गुगल ड्राइव्ह एक्सेल शीटमध्ये नवीन कॉलम जोडा' : 'Add Custom Column to Drive Sheet'}</p>
-                    <p className="text-slate-600 text-xs">
+              {activeSubTab === 'add-column' && canEditDriveSheet && primaryFile && (
+                <form onSubmit={handleAddColumn} className="space-y-3">
+                  {selectedFiles.length > 1 && (
+                    <p className="text-[11px] font-semibold text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-1.5">
                       {isMarathi
-                        ? `निवडलेल्या '${selectedFile.fileName}' फाईलच्या हेडरमध्ये नवीन रकाना जोडला जाईल.`
-                        : `Appends a new header column to '${selectedFile.fileName}' on Google Drive.`}
+                        ? `टीप: नवीन कॉलम फक्त '${primaryFile.fileName}' मध्ये जोडला जाईल.`
+                        : `Note: Column will be added to '${primaryFile.fileName}'.`}
                     </p>
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  )}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                       <label className="block text-xs font-bold text-slate-700 mb-1">
                         {isMarathi ? 'स्तंभाचे / कॉलमचे नाव' : 'Column Header Name'} *
@@ -596,7 +972,7 @@ export default function GoogleDriveSyncPanel() {
                       <input
                         type="text"
                         required
-                        placeholder={isMarathi ? 'उदा. तपासणी शेरा / Verification Remarks' : 'e.g. Audit Status'}
+                        placeholder={isMarathi ? 'उदा. तपासणी शेरा' : 'e.g. Audit Status'}
                         value={newColumnName}
                         onChange={(e) => setNewColumnName(e.target.value)}
                         className="w-full text-xs sm:text-sm rounded-xl border border-slate-300 p-2.5 focus:outline-none focus:ring-2 focus:ring-amber-500"
@@ -609,7 +985,7 @@ export default function GoogleDriveSyncPanel() {
                       </label>
                       <input
                         type="text"
-                        placeholder={isMarathi ? 'उदा. प्रलंबित / Pending' : 'e.g. Pending'}
+                        placeholder={isMarathi ? 'उदा. प्रलंबित' : 'e.g. Pending'}
                         value={newColumnDefault}
                         onChange={(e) => setNewColumnDefault(e.target.value)}
                         className="w-full text-xs sm:text-sm rounded-xl border border-slate-300 p-2.5 focus:outline-none focus:ring-2 focus:ring-amber-500"
@@ -619,29 +995,27 @@ export default function GoogleDriveSyncPanel() {
 
                   <button
                     type="submit"
-                    disabled={actionLoading || !newColumnName.trim()}
-                    className="px-6 py-2.5 rounded-xl font-bold text-xs sm:text-sm bg-amber-600 hover:bg-amber-700 text-white shadow-sm flex items-center gap-2 transition-all cursor-pointer"
+                    disabled={isBusy || !newColumnName.trim()}
+                    className="px-5 py-2.5 rounded-xl font-bold text-xs sm:text-sm bg-amber-600 hover:bg-amber-700 text-white shadow-sm flex items-center gap-2 transition-all cursor-pointer disabled:opacity-60"
                   >
                     <Columns className="w-4 h-4" />
                     {actionLoading
-                      ? (isMarathi ? 'कॉलम जोडला जात आहे...' : 'Adding Column...')
-                      : (isMarathi ? 'ड्राईव्ह शीटमध्ये कॉलम जोडा' : 'Add Column to Drive Sheet')}
+                      ? isMarathi ? 'कॉलम जोडला जात आहे...' : 'Adding Column...'
+                      : isMarathi ? 'ड्राईव्ह शीटमध्ये कॉलम जोडा' : 'Add Column to Drive Sheet'}
                   </button>
                 </form>
               )}
 
               {/* Sub-tab 4: Add Custom Row */}
-              {activeSubTab === 'add-row' && canEditDriveSheet && (
-                <form onSubmit={handleAddRow} className="space-y-4">
-                  <div className="p-4 rounded-xl bg-purple-50/70 border border-purple-100 text-xs sm:text-sm text-purple-950 space-y-1">
-                    <p className="font-bold">{isMarathi ? 'गुगल ड्राइव्ह एक्सेल शीटमध्ये नवीन नोंद (Row) जोडा' : 'Add New Row to Drive Sheet'}</p>
-                    <p className="text-slate-600 text-xs">
+              {activeSubTab === 'add-row' && canEditDriveSheet && primaryFile && (
+                <form onSubmit={handleAddRow} className="space-y-3">
+                  {selectedFiles.length > 1 && (
+                    <p className="text-[11px] font-semibold text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-1.5">
                       {isMarathi
-                        ? `निवडलेल्या '${selectedFile.fileName}' शीटच्या शेवटी नवीन भूखंड नोंद थेट जोडली जाईल.`
-                        : `Appends a new parcel row at the end of '${selectedFile.fileName}' on Google Drive.`}
+                        ? `टीप: नवीन रो फक्त '${primaryFile.fileName}' मध्ये जोडला जाईल.`
+                        : `Note: Row will be appended to '${primaryFile.fileName}'.`}
                     </p>
-                  </div>
-
+                  )}
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div>
                       <label className="block text-xs font-bold text-slate-700 mb-1">{isMarathi ? 'गट क्रमांक' : 'Gat Number'} *</label>
@@ -703,20 +1077,20 @@ export default function GoogleDriveSyncPanel() {
 
                   <button
                     type="submit"
-                    disabled={actionLoading || !newRowData.gatNumber.trim()}
-                    className="px-6 py-2.5 rounded-xl font-bold text-xs sm:text-sm bg-purple-700 hover:bg-purple-800 text-white shadow-sm flex items-center gap-2 transition-all cursor-pointer"
+                    disabled={isBusy || !newRowData.gatNumber.trim()}
+                    className="px-5 py-2.5 rounded-xl font-bold text-xs sm:text-sm bg-slate-800 hover:bg-slate-900 text-white shadow-sm flex items-center gap-2 transition-all cursor-pointer disabled:opacity-60"
                   >
                     <PlusCircle className="w-4 h-4" />
                     {actionLoading
-                      ? (isMarathi ? 'नोंद जोडली जात आहे...' : 'Adding Row...')
-                      : (isMarathi ? 'ड्राईव्ह शीटमध्ये नोंद जोडा' : 'Append Row to Drive Sheet')}
+                      ? isMarathi ? 'नोंद जोडली जात आहे...' : 'Adding Row...'
+                      : isMarathi ? 'ड्राईव्ह शीटमध्ये नोंद जोडा' : 'Append Row to Drive Sheet'}
                   </button>
                 </form>
               )}
 
               {/* Feedback Alert Messages */}
               {actionError && (
-                <div className="p-4 rounded-xl bg-red-50 border border-red-200 text-red-800 text-xs sm:text-sm flex items-start gap-2.5">
+                <div className="p-3.5 rounded-xl bg-red-50 border border-red-200 text-red-800 text-xs sm:text-sm flex items-start gap-2.5">
                   <AlertCircle className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
                   <div>
                     <p className="font-bold">{isMarathi ? 'त्रुटी आढळली' : 'Error'}</p>
@@ -726,11 +1100,40 @@ export default function GoogleDriveSyncPanel() {
               )}
 
               {actionResult && (
-                <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-950 text-xs sm:text-sm space-y-2">
+                <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-950 text-xs sm:text-sm space-y-2">
                   <div className="flex items-center gap-2 font-bold text-emerald-800">
-                    <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                    <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
                     <span>{actionResult.message}</span>
                   </div>
+
+                  {actionResult.bulkSummary && (
+                    <div className="space-y-2 pt-2 border-t border-emerald-200/60">
+                      <div className="grid grid-cols-3 gap-2 text-xs">
+                        <div className="bg-white/80 p-2 rounded-lg">
+                          <span className="text-slate-500 block text-[10px]">{isMarathi ? 'एकूण तपासलेले' : 'Processed'}</span>
+                          <span className="font-bold text-slate-800">{actionResult.bulkSummary.completed} / {actionResult.bulkSummary.total}</span>
+                        </div>
+                        <div className="bg-white/80 p-2 rounded-lg">
+                          <span className="text-slate-500 block text-[10px]">{isMarathi ? 'यशस्वी' : 'Succeeded'}</span>
+                          <span className="font-bold text-emerald-700">{actionResult.bulkSummary.succeeded}</span>
+                        </div>
+                        <div className="bg-white/80 p-2 rounded-lg">
+                          <span className="text-slate-500 block text-[10px]">{isMarathi ? 'अयशस्वी' : 'Failed'}</span>
+                          <span className="font-bold text-red-600">{actionResult.bulkSummary.failed}</span>
+                        </div>
+                      </div>
+
+                      {actionResult.bulkSummary.errors.length > 0 && (
+                        <div className="max-h-32 overflow-y-auto bg-red-50 border border-red-200 rounded-lg p-2 text-[11px] text-red-800 space-y-1">
+                          {actionResult.bulkSummary.errors.map((e, i) => (
+                            <div key={i}>
+                              <strong>{e.fileName}</strong> ({e.taluka}): {e.error}
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  )}
 
                   {actionResult.details?.syncResult?.diffResult?.stats && (
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-2 border-t border-emerald-200/60 text-xs">

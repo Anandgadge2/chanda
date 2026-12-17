@@ -55,25 +55,34 @@ const CREDENTIALS_PATH = path.resolve(__dirname, '../config/credentials.json');
 
 export const ROOT_FOLDER_ID = '13SWYMwF9JOocnV_uKlfoqg7q6oNHRnMu';
 
+let cachedDriveClient = null;
+
 /**
  * Initializes and returns the authenticated Google Drive API client
  */
 export function getDriveClient() {
+  if (cachedDriveClient) {
+    return cachedDriveClient;
+  }
+
   if (!fs.existsSync(CREDENTIALS_PATH)) {
     throw new Error('Google Cloud credentials file not found at backend/src/config/credentials.json');
   }
 
   const credentials = JSON.parse(fs.readFileSync(CREDENTIALS_PATH, 'utf-8'));
-  const auth = new google.auth.GoogleAuth({
-    credentials,
+  const auth = new google.auth.JWT({
+    email: credentials.client_email,
+    key: credentials.private_key,
     scopes: ['https://www.googleapis.com/auth/drive']
   });
 
-  return {
+  cachedDriveClient = {
     drive: google.drive({ version: 'v3', auth }),
     clientEmail: credentials.client_email,
     projectId: credentials.project_id
   };
+
+  return cachedDriveClient;
 }
 
 /**
