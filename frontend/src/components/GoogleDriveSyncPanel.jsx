@@ -26,7 +26,48 @@ import { useTranslation } from './LanguageContext';
 import { useAuth } from './AuthContext';
 import MultiSelectDropdown from './MultiSelectDropdown';
 
-const BULK_PULL_CONCURRENCY = 3;
+const BULK_PULL_CONCURRENCY = 2;
+
+/**
+ * Translates raw backend/Prisma/network errors into simple, user-friendly text.
+ */
+function formatSyncError(rawMsg, isMarathi) {
+  const msg = String(rawMsg || '');
+  const lower = msg.toLowerCase();
+
+  if (lower.includes('enotfound') || lower.includes('econnrefused') || lower.includes('etimedout') || lower.includes('network')) {
+    return isMarathi
+      ? 'डेटाबेस सर्व्हरशी जोडणी होऊ शकली नाही (नेटवर्क किंवा DNS त्रुटी). कृपया पुन्हा प्रयत्न करा.'
+      : 'Could not reach database server (network/DNS issue). Please retry.';
+  }
+  if (lower.includes('connection terminated') || lower.includes('kind: closed') || lower.includes('socket')) {
+    return isMarathi
+      ? 'सिंक दरम्यान डेटाबेस कनेक्शन तुटले. कृपया ही फाईल पुन्हा सिंक करा.'
+      : 'Database connection dropped mid-sync. Please retry this file.';
+  }
+  if (lower.includes('too long for the column')) {
+    return isMarathi
+      ? 'या एक्सेल शीटमधील काही मजकूर (उदा. खातेदाराचे नाव) खूप मोठा आहे.'
+      : 'Some text in this Excel sheet (e.g. owner name) exceeds database length limit.';
+  }
+  if (lower.includes('unique constraint') || lower.includes('duplicate')) {
+    return isMarathi
+      ? 'शीटमध्ये डुप्लिकेट गट क्रमांक आढळले.'
+      : 'Duplicate parcel/record entries found in this sheet.';
+  }
+  if (lower.includes('format') || lower.includes('parse') || lower.includes('header') || lower.includes('worksheet')) {
+    return isMarathi
+      ? 'एक्सेल शीटचे स्वरूप किंवा कॉलम हेडर्स योग्य नाहीत.'
+      : 'Excel sheet format or column headers could not be parsed.';
+  }
+
+  // Strip raw Prisma invocation boilerplate if present
+  const cleaned = msg
+    .replace(/Invalid\s+`?prisma\.[^`]+`?\s+invocation:\s*/gi, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  return cleaned.length > 140 ? `${cleaned.slice(0, 140)}...` : (cleaned || (isMarathi ? 'सिंक अयशस्वी झाले.' : 'Sync failed.'));
+}
 
 export default function GoogleDriveSyncPanel() {
   const { isMarathi } = useTranslation();
@@ -349,7 +390,7 @@ export default function GoogleDriveSyncPanel() {
           details: res.data
         });
       } catch (err) {
-        setActionError(err.message || 'डेटा सिंक अयशस्वी.');
+        setActionError(formatSyncError(err.message, isMarathi));
       } finally {
         setActionLoading(false);
       }
@@ -400,12 +441,37 @@ export default function GoogleDriveSyncPanel() {
           });
           succeeded++;
         } catch (err) {
-          failed++;
-          errors.push({
-            fileName: file.fileName,
-            taluka: file.taluka,
-            error: err.message || 'Sync failed'
-          });
+          // Retry once on transient connection/DNS drop
+          const errMsg = String(err?.message || '');
+          const isTransient = /enotfound|connection terminated|etimedout|econnreset|closed/i.test(errMsg);
+          let finalErr = err;
+          let retriedOk = false;
+
+          if (isTransient && !cancelPullRef.current) {
+            try {
+              await new Promise((r) => setTimeout(r, 800));
+              await api.pullVillageFromDrive({
+                fileId: file.fileId,
+                mimeType: file.mimeType,
+                taluka: file.taluka,
+                villageName: file.villageName,
+                circle: file.circle || ''
+              });
+              succeeded++;
+              retriedOk = true;
+            } catch (retryErr) {
+              finalErr = retryErr;
+            }
+          }
+
+          if (!retriedOk) {
+            failed++;
+            errors.push({
+              fileName: file.fileName,
+              taluka: file.taluka,
+              error: formatSyncError(finalErr?.message, isMarathi)
+            });
+          }
         } finally {
           completed++;
           setBulkPullState({
@@ -643,7 +709,7 @@ export default function GoogleDriveSyncPanel() {
 
       {/* 3. Hierarchy Multi-Selector & Action Workspace */}
       {driveData && (
-        <div ref={workspaceRef} className="space-y-4">
+        <div ref={workspaceRef} className={`space-y-4 ${selectedFiles.length === 0 ? 'pb-72' : 'pb-10'}`}>
           {/* Selector Toolbar */}
           <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-slate-100">

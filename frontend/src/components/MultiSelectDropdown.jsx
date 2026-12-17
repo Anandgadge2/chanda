@@ -23,6 +23,7 @@ export default function MultiSelectDropdown({
   const [query, setQuery] = useState('');
   const containerRef = useRef(null);
   const menuRef = useRef(null);
+  const listRef = useRef(null);
 
   useEffect(() => {
     const handleClickOutside = (e) => {
@@ -42,14 +43,23 @@ export default function MultiSelectDropdown({
   }, []);
 
   useEffect(() => {
+    if (open && listRef.current) {
+      listRef.current.scrollTop = 0;
+    }
     if (open && menuRef.current) {
       gsap.fromTo(
         menuRef.current,
-        { opacity: 0, y: -6, scale: 0.98 },
-        { opacity: 1, y: 0, scale: 1, duration: 0.18, ease: 'power2.out' }
+        { opacity: 0, y: -4, scale: 0.99 },
+        { opacity: 1, y: 0, scale: 1, duration: 0.16, ease: 'power2.out' }
       );
     }
   }, [open]);
+
+  useEffect(() => {
+    if (listRef.current) {
+      listRef.current.scrollTop = 0;
+    }
+  }, [query]);
 
   const selectedSet = useMemo(() => new Set(selectedValues), [selectedValues]);
 
@@ -149,19 +159,19 @@ export default function MultiSelectDropdown({
       {open && (
         <div
           ref={menuRef}
-          className="absolute z-40 mt-1.5 w-full min-w-[240px] bg-white border border-slate-200 rounded-xl shadow-xl overflow-hidden"
+          className="absolute z-50 mt-1.5 w-full min-w-[260px] max-h-72 flex flex-col bg-white border border-slate-200 rounded-xl shadow-xl overflow-hidden"
         >
           {/* Search box */}
-          <div className="p-2 border-b border-slate-100 bg-slate-50/70">
+          <div className="p-2 border-b border-slate-100 bg-slate-50/80 shrink-0">
             <div className="relative">
-              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
+              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="text"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder={searchPlaceholder}
                 autoFocus
-                className="w-full pl-8 pr-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500"
+                className="w-full pl-8 pr-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus-visible:!outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500"
               />
             </div>
           </div>
@@ -171,7 +181,7 @@ export default function MultiSelectDropdown({
             <button
               type="button"
               onClick={toggleAll}
-              className="w-full px-3 py-2 flex items-center gap-2.5 text-xs font-bold text-emerald-800 bg-emerald-50/60 hover:bg-emerald-50 border-b border-slate-100 transition-colors cursor-pointer text-left"
+              className="w-full px-3 py-2.5 shrink-0 flex items-center gap-2.5 text-xs font-bold text-emerald-800 bg-emerald-50 hover:bg-emerald-100/70 border-b border-emerald-100 transition-colors cursor-pointer text-left leading-snug"
             >
               <span
                 className={`w-4 h-4 rounded flex items-center justify-center border transition-colors shrink-0 ${
@@ -189,7 +199,7 @@ export default function MultiSelectDropdown({
           )}
 
           {/* Options list */}
-          <div className="max-h-60 overflow-y-auto divide-y divide-slate-50">
+          <div ref={listRef} className="flex-1 min-h-0 overflow-y-auto divide-y divide-slate-100/80">
             {visibleOptions.length === 0 ? (
               <div className="px-3 py-4 text-center text-xs text-slate-400">
                 No matching items
@@ -202,29 +212,29 @@ export default function MultiSelectDropdown({
                     key={opt.value}
                     type="button"
                     onClick={() => toggleItem(opt.value)}
-                    className={`w-full px-3 py-2 flex items-center gap-2.5 text-left text-xs transition-colors cursor-pointer ${
+                    className={`w-full px-3 py-2 flex items-center justify-between gap-2.5 text-left text-xs leading-snug transition-colors cursor-pointer ${
                       isSelected
-                        ? 'bg-emerald-50/40 text-slate-900 font-semibold'
+                        ? 'bg-emerald-50/60 text-slate-900 font-semibold'
                         : 'hover:bg-slate-50 text-slate-700'
                     }`}
                   >
-                    <span
-                      className={`w-4 h-4 rounded flex items-center justify-center border transition-colors shrink-0 ${
-                        isSelected
-                          ? 'bg-emerald-600 border-emerald-600 text-white'
-                          : 'bg-white border-slate-300'
-                      }`}
-                    >
-                      {isSelected && <Check className="w-3 h-3 stroke-[3]" />}
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <div className="truncate">{opt.label}</div>
-                      {opt.sublabel && (
-                        <div className="text-[10px] text-slate-400 truncate">
-                          {opt.sublabel}
-                        </div>
-                      )}
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <span
+                        className={`w-4 h-4 rounded flex items-center justify-center border transition-colors shrink-0 ${
+                          isSelected
+                            ? 'bg-emerald-600 border-emerald-600 text-white'
+                            : 'bg-white border-slate-300'
+                        }`}
+                      >
+                        {isSelected && <Check className="w-3 h-3 stroke-[3]" />}
+                      </span>
+                      <span className="truncate">{opt.label}</span>
                     </div>
+                    {opt.sublabel && (
+                      <span className="text-[10px] text-slate-400 shrink-0 font-normal">
+                        {opt.sublabel}
+                      </span>
+                    )}
                   </button>
                 );
               })

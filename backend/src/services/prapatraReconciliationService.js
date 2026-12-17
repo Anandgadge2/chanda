@@ -347,21 +347,25 @@ export const reconcileAndSeedVillage = async ({
       });
 
       if ((incoming.flags?.isShartbhang || incoming.flags?.isEncroached || incoming.flags?.isTribal || incoming.flags?.isPokalist) && !existingCaseParcelIds.has(u.parcelId)) {
-        const safeGatDash = String(u.gatNumber).replace(/[\/\\ ]/g, '-');
+        const safeGatDash = String(u.gatNumber).replace(/[\/\\ ]/g, '-').slice(0, 48);
         const vType = incoming.flags?.isEncroached ? 'ENCROACHMENT' :
                       incoming.flags?.isTribal ? 'TRIBAL_LAND_VIOLATION' :
                       incoming.flags?.isShartbhang ? 'SHARTBHANG' : 'POKALIST_NONDI';
         pendingForwardCases.push({
           parcelId: u.parcelId,
-          caseNumber: `${vType.slice(0, 3)}/${talukaPrefix}/${villageCode}/${safeGatDash}-${Date.now().toString().slice(-4)}${pendingForwardCases.length}`,
+          caseNumber: `${vType.slice(0, 3)}/${talukaPrefix}/${villageCode}/${safeGatDash}-${Date.now().toString().slice(-4)}${pendingForwardCases.length}`.slice(0, 128),
           violationType: vType,
           status: incoming.flags?.isTribal ? 'NOTICE_ISSUED' : 'FLAGGED_IN_AUDIT',
           encroachedAreaHa: incoming.totalAreaHa,
-          occupantName: incoming.ownerName || 'नोंदविलेला खातेदार',
-          prapatraCategory: incoming.flags?.isTribal ? 'प्रपत्र ८ (आदिवासी जमीन)' :
-                            incoming.flags?.isEncroached ? 'प्रपत्र ५ (अतिक्रमण)' :
-                            incoming.flags?.isShartbhang ? 'प्रपत्र ६/७ (शर्तभंग)' : 'प्रपत्र ९ (पोकळीस्त नोंदी)',
-          investigatingOfficer: incoming.flags?.isTribal ? `उपविभागीय अधिकारी (SDO) ${targetTaluka}` : `तहसीलदार ${targetTaluka}`
+          occupantName: String(incoming.ownerName || 'नोंदविलेला खातेदार').slice(0, 255),
+          prapatraCategory: String(
+            incoming.flags?.isTribal ? 'प्रपत्र ८ (आदिवासी जमीन)' :
+            incoming.flags?.isEncroached ? 'प्रपत्र ५ (अतिक्रमण)' :
+            incoming.flags?.isShartbhang ? 'प्रपत्र ६/७ (शर्तभंग)' : 'प्रपत्र ९ (पोकळीस्त नोंदी)'
+          ).slice(0, 32),
+          investigatingOfficer: String(
+            incoming.flags?.isTribal ? `उपविभागीय अधिकारी (SDO) ${targetTaluka}` : `तहसीलदार ${targetTaluka}`
+          ).slice(0, 128)
         });
         existingCaseParcelIds.add(u.parcelId);
       }
@@ -440,13 +444,13 @@ export const reconcileAndSeedVillage = async ({
       netNewParcelData.push({
         upi,
         district: 'Chandrapur',
-        taluka: targetTaluka,
-        revenueCircle: `मंडळ ${finalVillage.slice(0, 20)}`,
-        villageCode,
-        villageName: finalVillage,
-        oldSurveyNo: p.oldSurveyNo || null,
-        gatNumber: p.gatNumber,
-        hissaNumber: p.hissaNumber || null,
+        taluka: String(targetTaluka).slice(0, 64),
+        revenueCircle: `मंडळ ${finalVillage.slice(0, 20)}`.slice(0, 128),
+        villageCode: String(villageCode).slice(0, 32),
+        villageName: String(finalVillage).slice(0, 255),
+        oldSurveyNo: p.oldSurveyNo ? String(p.oldSurveyNo).slice(0, 255) : null,
+        gatNumber: String(p.gatNumber).slice(0, 64),
+        hissaNumber: p.hissaNumber ? String(p.hissaNumber).slice(0, 16) : null,
         totalAreaHa: p.totalAreaHa,
         tenureClass: p.tenureClass,
         hasActiveDispute: Boolean(p.flags?.isShartbhang || p.flags?.isEncroached || p.flags?.isTribal || p.flags?.isPokalist),
@@ -492,51 +496,51 @@ export const reconcileAndSeedVillage = async ({
       const dbP = upiToNewParcel.get(npData.upi);
       if (!dbP) continue;
 
-      const safeGatDash = String(dbP.gatNumber).replace(/[\/\\ ]/g, '-');
+      const safeGatDash = String(dbP.gatNumber).replace(/[\/\\ ]/g, '-').slice(0, 48);
 
       if (p.flags?.isEncroached) {
         forwardCaseList.push({
           parcelId: dbP.id,
-          caseNumber: `ENC/${talukaPrefix}/${dbP.villageCode}/${safeGatDash}`,
+          caseNumber: `ENC/${talukaPrefix}/${dbP.villageCode}/${safeGatDash}`.slice(0, 128),
           violationType: 'ENCROACHMENT',
           status: 'FLAGGED_IN_AUDIT',
           encroachedAreaHa: dbP.totalAreaHa,
-          occupantName: p.ownerName || 'नोंदविलेला अतिक्रमक',
-          prapatraCategory: 'प्रपत्र ५ (अतिक्रमण)',
-          investigatingOfficer: `तहसीलदार ${targetTaluka}`
+          occupantName: String(p.ownerName || 'नोंदविलेला अतिक्रमक').slice(0, 255),
+          prapatraCategory: 'प्रपत्र ५ (अतिक्रमण)'.slice(0, 32),
+          investigatingOfficer: `तहसीलदार ${targetTaluka}`.slice(0, 128)
         });
       } else if (p.flags?.isTribal) {
         forwardCaseList.push({
           parcelId: dbP.id,
-          caseNumber: `TRB/${talukaPrefix}/${dbP.villageCode}/${safeGatDash}-${Date.now().toString().slice(-4)}`,
+          caseNumber: `TRB/${talukaPrefix}/${dbP.villageCode}/${safeGatDash}-${Date.now().toString().slice(-4)}`.slice(0, 128),
           violationType: 'TRIBAL_LAND_VIOLATION',
           status: 'NOTICE_ISSUED',
           encroachedAreaHa: dbP.totalAreaHa,
-          occupantName: p.ownerName || 'आदिवासी जमीन हस्तांतरण',
-          prapatraCategory: 'प्रपत्र ८ (आदिवासी जमीन)',
-          investigatingOfficer: `उपविभागीय अधिकारी (SDO) ${targetTaluka}`
+          occupantName: String(p.ownerName || 'आदिवासी जमीन हस्तांतरण').slice(0, 255),
+          prapatraCategory: 'प्रपत्र ८ (आदिवासी जमीन)'.slice(0, 32),
+          investigatingOfficer: `उपविभागीय अधिकारी (SDO) ${targetTaluka}`.slice(0, 128)
         });
       } else if (p.flags?.isShartbhang) {
         forwardCaseList.push({
           parcelId: dbP.id,
-          caseNumber: `SHT/${talukaPrefix}/${dbP.villageCode}/${safeGatDash}`,
+          caseNumber: `SHT/${talukaPrefix}/${dbP.villageCode}/${safeGatDash}`.slice(0, 128),
           violationType: 'SHARTBHANG',
           status: 'FLAGGED_IN_AUDIT',
           encroachedAreaHa: dbP.totalAreaHa,
-          occupantName: p.ownerName || 'पट्टेदार / भोगवटदार',
-          prapatraCategory: 'प्रपत्र ६/७ (शर्तभंग)',
-          investigatingOfficer: `अप्पर तहसीलदार ${targetTaluka}`
+          occupantName: String(p.ownerName || 'पट्टेदार / भोगवटदार').slice(0, 255),
+          prapatraCategory: 'प्रपत्र ६/७ (शर्तभंग)'.slice(0, 32),
+          investigatingOfficer: `अप्पर तहसीलदार ${targetTaluka}`.slice(0, 128)
         });
       } else if (p.flags?.isPokalist) {
         forwardCaseList.push({
           parcelId: dbP.id,
-          caseNumber: `POK/${talukaPrefix}/${dbP.villageCode}/${safeGatDash}`,
+          caseNumber: `POK/${talukaPrefix}/${dbP.villageCode}/${safeGatDash}`.slice(0, 128),
           violationType: 'POKALIST_NONDI',
           status: 'FLAGGED_IN_AUDIT',
           encroachedAreaHa: dbP.totalAreaHa,
-          occupantName: p.ownerName || 'पोकळीस्त खातेदार',
-          prapatraCategory: 'प्रपत्र ९ (पोकळीस्त नोंदी)',
-          investigatingOfficer: `मंडळ / नायब तहसीलदार`
+          occupantName: String(p.ownerName || 'पोकळीस्त खातेदार').slice(0, 255),
+          prapatraCategory: 'प्रपत्र ९ (पोकळीस्त नोंदी)'.slice(0, 32),
+          investigatingOfficer: `मंडळ / नायब तहसीलदार`.slice(0, 128)
         });
       }
 

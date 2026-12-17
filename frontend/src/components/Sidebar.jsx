@@ -2,7 +2,7 @@
 
 import { useEffect } from 'react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import {
   LayoutGrid,
   MapPin,
@@ -70,6 +70,7 @@ export default function Sidebar({
   onOpenMobile = () => {},
 }) {
   const pathname = usePathname();
+  const router = useRouter();
   const mobileTrapRef = useFocusTrap(mobileOpen);
   const { locale, setLocale, isMarathi } = useTranslation();
   const { hasAnyPermission } = useAuth();
@@ -77,6 +78,15 @@ export default function Sidebar({
   const visibleNavItems = navItems.filter(
     (item) => !item.anyPermissions || item.anyPermissions.length === 0 || hasAnyPermission(...item.anyPermissions)
   );
+
+  // Eagerly prefetch visible sidebar routes so clicking opens instantly
+  useEffect(() => {
+    visibleNavItems.forEach((item) => {
+      try {
+        router.prefetch(item.href);
+      } catch {}
+    });
+  }, [router, visibleNavItems.length]);
 
   // Handle ESC key to close mobile drawer
   useEffect(() => {
