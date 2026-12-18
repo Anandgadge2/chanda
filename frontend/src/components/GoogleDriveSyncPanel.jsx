@@ -60,6 +60,11 @@ function formatSyncError(rawMsg, isMarathi) {
       ? 'ही फाईल वैध .xlsx फॉरमॅटमध्ये नाही (जुनी .xls किंवा खराब फाईल). कृपया .xlsx मध्ये सेव्ह करा.'
       : 'File is not a valid .xlsx Excel archive (legacy .xls or corrupted file).';
   }
+  if (lower.includes('22p05') || lower.includes('unicode escape') || lower.includes('u0000')) {
+    return isMarathi
+      ? 'या एक्सेल शीटमध्ये अवैध विशेष अक्षरे (null characters) आढळली.'
+      : 'Excel sheet contains invalid null characters that could not be saved.';
+  }
   if (lower.includes('format') || lower.includes('parse') || lower.includes('header') || lower.includes('worksheet')) {
     return isMarathi
       ? 'एक्सेल शीटचे स्वरूप किंवा कॉलम हेडर्स योग्य नाहीत.'
@@ -750,17 +755,24 @@ export default function GoogleDriveSyncPanel() {
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              {/* Multi-Select Taluka */}
-              <MultiSelectDropdown
-                label={isMarathi ? 'तालुका निवडा (Multiple)' : 'Select Talukas'}
-                options={talukaOptions}
-                selectedValues={selectedTalukas}
-                onChange={handleTalukasChange}
-                placeholder={isMarathi ? 'तालुका निवडा...' : 'Select talukas...'}
-                allLabel={isMarathi ? 'सर्व तालुके निवडा' : 'Select All Talukas'}
-                searchPlaceholder={isMarathi ? 'तालुका शोधा...' : 'Search taluka...'}
-                disabled={isBusy}
-              />
+              {/* Single-Select Taluka (prevents timeout across all 1433 files at once) */}
+              <div>
+                <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">
+                  {isMarathi ? 'तालुका निवडा' : 'Select Taluka'}
+                </label>
+                <select
+                  value={selectedTalukas[0] || ''}
+                  disabled={isBusy}
+                  onChange={(e) => handleTalukasChange(e.target.value ? [e.target.value] : [])}
+                  className="w-full px-3 py-2 text-xs sm:text-sm font-semibold rounded-xl border border-slate-200 bg-slate-50 hover:bg-white focus:bg-white focus:outline-none focus-visible:!outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 text-slate-800 cursor-pointer disabled:opacity-50"
+                >
+                  {talukaOptions.map((t) => (
+                    <option key={t.value} value={t.value}>
+                      {t.label} ({t.sublabel})
+                    </option>
+                  ))}
+                </select>
+              </div>
 
               {/* Multi-Select Circle (if present) */}
               {circleOptions.length > 0 && (

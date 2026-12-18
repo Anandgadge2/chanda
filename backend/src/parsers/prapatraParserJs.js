@@ -199,6 +199,9 @@ async function loadRawRowsFromWorkbook(input, sheetNameOverride = '') {
           cellVal = cellVal.text;
         }
       }
+      if (typeof cellVal === 'string') {
+        cellVal = cellVal.replace(/\u0000/g, '');
+      }
       rowVals.push(cellVal !== null && cellVal !== undefined ? cellVal : null);
     }
     rawRows.push(rowVals);

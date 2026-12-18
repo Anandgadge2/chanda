@@ -1,5 +1,22 @@
 import prisma from '../config/prisma.js';
 
+function sanitizeForPostgres(value) {
+  if (typeof value === 'string') {
+    return value.replace(/\u0000/g, '');
+  }
+  if (Array.isArray(value)) {
+    return value.map(sanitizeForPostgres);
+  }
+  if (value && typeof value === 'object' && !(value instanceof Date)) {
+    const out = {};
+    for (const [k, v] of Object.entries(value)) {
+      out[k] = sanitizeForPostgres(v);
+    }
+    return out;
+  }
+  return value;
+}
+
 /**
  * Normalizes Gat & Hissa strings into a standardized comparison key
  * e.g. " 14 / 2 " -> "14/2", "042" -> "42"
@@ -471,7 +488,7 @@ export const reconcileAndSeedVillage = async ({
     // Insert new parcels in chunks of 500
     const CHUNK_SIZE = 500;
     for (let c = 0; c < netNewParcelData.length; c += CHUNK_SIZE) {
-      const chunk = netNewParcelData.slice(c, c + CHUNK_SIZE);
+      const chunk = netNewParcelData.slice(c, c + CHUNK_SIZE).map(sanitizeForPostgres);
       await prisma.landParcel.createMany({
         data: chunk,
         skipDuplicates: true
