@@ -208,9 +208,10 @@ async function loadRawRowsFromWorkbook(input, sheetNameOverride = '') {
   });
 
   // Explicitly release workbook references before returning
+  const usedSheetName = targetSheet.name;
   wb.worksheets.length = 0;
 
-  return { rawRows, allSheetNames };
+  return { rawRows, allSheetNames, usedSheetName };
 }
 
 /**
@@ -220,7 +221,24 @@ async function loadRawRowsFromWorkbook(input, sheetNameOverride = '') {
  * @param {string} originalFname - e.g. "हिरापुर साजा हिरापुर .xlsx"
  */
 export async function parsePrapatraBuffer(input, talukaOverride = '', originalFname = '', sheetNameOverride = '') {
-  const { rawRows, allSheetNames } = await loadRawRowsFromWorkbook(input, sheetNameOverride);
+  const first = await loadRawRowsFromWorkbook(input, sheetNameOverride);
+  const firstResult = parseRawRows(first.rawRows, first.allSheetNames, talukaOverride, originalFname);
+
+  if (!sheetNameOverride && (!firstResult.parcels || firstResult.parcels.length === 0) && first.allSheetNames.length > 1) {
+    for (const sName of first.allSheetNames) {
+      if (sName === first.usedSheetName) continue;
+      const next = await loadRawRowsFromWorkbook(input, sName);
+      const nextResult = parseRawRows(next.rawRows, next.allSheetNames, talukaOverride, originalFname);
+      if (nextResult.parcels && nextResult.parcels.length > 0) {
+        return nextResult;
+      }
+    }
+  }
+
+  return firstResult;
+}
+
+function parseRawRows(rawRows, allSheetNames, talukaOverride = '', originalFname = '') {
 
   if (rawRows.length === 0) {
     return {
