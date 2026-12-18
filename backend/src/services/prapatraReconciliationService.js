@@ -1,5 +1,11 @@
 import prisma from '../config/prisma.js';
 
+function clampDecimal12_4(val) {
+  const num = Number(val);
+  if (!Number.isFinite(num) || num < 0) return 0;
+  return Math.min(num, 99999999.9999);
+}
+
 function sanitizeForPostgres(value) {
   if (typeof value === 'string') {
     return value.replace(/\u0000/g, '');
@@ -322,7 +328,7 @@ export const reconcileAndSeedVillage = async ({
           caseNumber: `${vType.slice(0, 3)}/${talukaPrefix}/${villageCode}/${safeGatDash}-${Date.now().toString().slice(-4)}${pendingForwardCases.length}`,
           violationType: vType,
           status: incoming.flags?.isTribal ? 'NOTICE_ISSUED' : 'FLAGGED_IN_AUDIT',
-          encroachedAreaHa: incoming.totalAreaHa,
+          encroachedAreaHa: clampDecimal12_4(incoming.totalAreaHa),
           occupantName: incoming.ownerName || 'नोंदविलेला खातेदार',
           prapatraCategory: incoming.flags?.isTribal ? 'प्रपत्र ८ (आदिवासी जमीन)' :
                             incoming.flags?.isEncroached ? 'प्रपत्र ५ (अतिक्रमण)' :
@@ -373,7 +379,7 @@ export const reconcileAndSeedVillage = async ({
           caseNumber: `${vType.slice(0, 3)}/${talukaPrefix}/${villageCode}/${safeGatDash}-${Date.now().toString().slice(-4)}${pendingForwardCases.length}`.slice(0, 128),
           violationType: vType,
           status: incoming.flags?.isTribal ? 'NOTICE_ISSUED' : 'FLAGGED_IN_AUDIT',
-          encroachedAreaHa: incoming.totalAreaHa,
+          encroachedAreaHa: clampDecimal12_4(incoming.totalAreaHa),
           occupantName: String(incoming.ownerName || 'नोंदविलेला खातेदार').slice(0, 255),
           prapatraCategory: String(
             incoming.flags?.isTribal ? 'प्रपत्र ८ (आदिवासी जमीन)' :
